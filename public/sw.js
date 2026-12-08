@@ -1,9 +1,11 @@
-const CACHE_NAME = 'kaizen-io-pwa-v3';
+const CACHE_NAME = 'kaizen-io-pwa-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {

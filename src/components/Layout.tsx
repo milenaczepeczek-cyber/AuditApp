@@ -6,9 +6,11 @@ import {
   Home,
   PlusCircle,
   Settings,
+  Share,
   ShieldCheck,
-  Sparkles,
+  Smartphone,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { NavTab } from '../types';
 
@@ -35,24 +37,49 @@ export const Layout: React.FC<LayoutProps> = ({
   children,
 }) => {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalledStandalone, setIsInstalledStandalone] = useState<boolean>(false);
+  const [showInstallHelpModal, setShowInstallHelpModal] = useState<boolean>(false);
 
   useEffect(() => {
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+    setIsInstalledStandalone(standalone);
+
     const handler = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
+    const installedHandler = () => {
+      setIsInstalledStandalone(true);
+      setInstallPrompt(null);
+      setShowInstallHelpModal(false);
+    };
+
     window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    window.addEventListener('appinstalled', installedHandler);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('appinstalled', installedHandler);
+    };
   }, []);
 
-  const handleInstallPwa = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      setInstallPrompt(null);
+  const handleInstallClick = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setInstallPrompt(null);
+      }
+      return;
     }
+    // Na iPhonie (iOS) lub przeglądarkach bez auto-promptu otwórz czytelną instrukcję 2 kliknięć
+    setShowInstallHelpModal(true);
   };
+
+  const isIOS =
+    typeof navigator !== 'undefined' &&
+    /iPad|iPhone|iPod/.test(navigator.userAgent);
 
   const navItems: { id: NavTab; label: string; shortLabel: string; icon: React.ReactNode }[] = [
     {
@@ -139,14 +166,14 @@ export const Layout: React.FC<LayoutProps> = ({
         </nav>
 
         <div className="p-4 m-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-400 space-y-2.5">
-          {installPrompt && (
+          {!isInstalledStandalone && (
             <button
               type="button"
-              onClick={handleInstallPwa}
+              onClick={handleInstallClick}
               className="w-full mb-1 py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-black text-xs flex items-center justify-center gap-2 transition shadow-md shadow-amber-500/15"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
-              <span>ZAINSTALUJ APLIKACJĘ</span>
+              <span>POBIERZ APLIKACJĘ</span>
             </button>
           )}
           <div className="flex items-center gap-2 text-emerald-400 font-bold">
@@ -163,7 +190,7 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
       </aside>
 
-      {/* Górny pasek marki na urządzeniach mobilnych */}
+      {/* Górny pasek marki na urządzeniach mobilnych — ZAWSZE widoczny przycisk Pobierz apkę */}
       <header className="md:hidden sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-xl text-white px-4 py-3 border-b border-zinc-800/90 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-zinc-950 flex items-center justify-center shadow-md shadow-amber-500/20">
@@ -173,19 +200,19 @@ export const Layout: React.FC<LayoutProps> = ({
             Kaizen<span className="text-amber-400">.io</span>
           </span>
         </div>
-        {installPrompt ? (
+
+        {!isInstalledStandalone ? (
           <button
             type="button"
-            onClick={handleInstallPwa}
-            className="px-3 py-1.5 rounded-xl bg-amber-400 text-zinc-950 font-black text-xs flex items-center gap-1.5 shrink-0 shadow-sm"
+            onClick={handleInstallClick}
+            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-zinc-950 font-black text-xs flex items-center gap-1.5 shrink-0 shadow-md shadow-amber-500/20 transition"
           >
             <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Zainstaluj</span>
+            <span>Pobierz apkę</span>
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-400 truncate max-w-[190px]">
-            <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-            <span className="truncate">{companyName}</span>
+          <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase">
+            Aplikacja PWA
           </span>
         )}
       </header>
@@ -196,7 +223,7 @@ export const Layout: React.FC<LayoutProps> = ({
           {children}
         </div>
 
-        {/* Stopka aplikacji na wszystkich ekranach */}
+        {/* Stopka aplikacji */}
         <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-5 border-t border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
           <div className="flex items-center gap-1.5 font-extrabold text-zinc-200">
             <span>
@@ -245,6 +272,93 @@ export const Layout: React.FC<LayoutProps> = ({
           })}
         </div>
       </nav>
+
+      {/* Modal instalacji PWA (dla iOS / Safari oraz przeglądarek bez automatycznego okna) */}
+      {showInstallHelpModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full sm:max-w-md bg-zinc-900 border border-zinc-800 sm:rounded-3xl rounded-t-3xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-400 flex items-center justify-center">
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-white">
+                    Zainstaluj Kaizen<span className="text-amber-400">.io</span> na telefonie
+                  </h3>
+                  <p className="text-xs text-zinc-400">
+                    Pełny ekran bez paska przeglądarki + ikona na pulpicie
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInstallHelpModal(false)}
+                className="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center"
+                aria-label="Zamknij"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {isIOS ? (
+              <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3 text-xs sm:text-sm text-zinc-200">
+                <p className="font-extrabold text-amber-400 uppercase text-xs">
+                  Instrukcja dla iPhone / iPad (Safari / Chrome):
+                </p>
+                <ol className="space-y-2.5 list-decimal pl-4 font-semibold">
+                  <li>
+                    Kliknij ikonę <strong className="text-white inline-flex items-center gap-1">Udostępnij <Share className="w-3.5 h-3.5 text-amber-400 inline" /></strong> na dolnym lub górnym pasku przeglądarki.
+                  </li>
+                  <li>
+                    Przewiń listę w dół i wybierz <strong className="text-white">„Dodaj do ekranu początkowego”</strong>.
+                  </li>
+                  <li>
+                    Potwierdź przyciskiem <strong className="text-amber-400">Dodaj</strong> w prawym górnym rogu.
+                  </li>
+                </ol>
+              </div>
+            ) : (
+              <div className="space-y-3 text-xs sm:text-sm text-zinc-200">
+                <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2">
+                  <p className="font-extrabold text-amber-400 uppercase text-xs">
+                    Na telefonie Android (Chrome / Brave / Samsung):
+                  </p>
+                  <ol className="space-y-1.5 list-decimal pl-4 font-semibold">
+                    <li>
+                      Kliknij menu przeglądarki <strong className="text-white">⋮ (trzy kropki)</strong> w rogu ekranu.
+                    </li>
+                    <li>
+                      Wybierz <strong className="text-white">„Zainstaluj aplikację”</strong> lub <strong className="text-white">„Dodaj do ekranu głównego”</strong>.
+                    </li>
+                  </ol>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-1.5">
+                  <p className="font-extrabold text-emerald-400 uppercase text-xs">
+                    Na komputerze (Chrome / Edge / Brave):
+                  </p>
+                  <p className="font-medium text-zinc-300">
+                    Kliknij ikonkę instalacji (monitor ze strzałką w dół) po prawej stronie paska adresu przeglądarki.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowInstallHelpModal(false)}
+              className="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-black text-sm transition"
+            >
+              Rozumiem
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
