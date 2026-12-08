@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kaizen-io-pwa-v1';
+const CACHE_NAME = 'kaizen-io-pwa-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -24,22 +24,22 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Strategia Network-First: gdy jest internet, zawsze ładuje najnowszą wersję z GitHub Pages
+// i aktualizuje pamięć podręczną; gdy brak internetu na hali — zwraca wersję offline z cache.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseClone);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
-      return cachedResponse || fetchPromise;
-    })
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone);
+          });
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
