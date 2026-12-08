@@ -3,10 +3,12 @@ import {
   AlertTriangle,
   ArrowRight,
   BadgeCheck,
+  BellRing,
   Building2,
   Calendar,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   Factory,
   HardHat,
   Layers,
@@ -15,13 +17,28 @@ import {
   UserCheck,
   Wrench,
 } from 'lucide-react';
-import { AppStateData, AuditIconKey, AuditTemplate, CompletedAudit } from '../types';
+import {
+  AppStateData,
+  AuditIconKey,
+  AuditTemplate,
+  CompletedAudit,
+  RECURRENCE_LABELS,
+  ScheduledAuditRule,
+} from '../types';
 import { formatPolishTodayLong } from '../utils/dateHelpers';
 import { getLineLatestStats } from '../utils/storage';
+import { CalendarOccurrence } from '../utils/calendarHelpers';
 
 interface StartScreenProps {
   data: AppStateData;
-  onStartAudit: (preselectedLineId?: string, preselectedTemplateId?: string) => void;
+  reminders: CalendarOccurrence[];
+  onStartAudit: (
+    preselectedLineId?: string,
+    preselectedTemplateId?: string,
+    scheduledRule?: ScheduledAuditRule
+  ) => void;
+  onOpenCalendar: () => void;
+  onOpenDashboards: () => void;
   onViewAuditSummary: (audit: CompletedAudit) => void;
 }
 
@@ -82,7 +99,10 @@ export function getTemplateAccentClasses(accent: AuditTemplate['accentColor']) {
 
 export const StartScreen: React.FC<StartScreenProps> = ({
   data,
+  reminders,
   onStartAudit,
+  onOpenCalendar,
+  onOpenDashboards,
   onViewAuditSummary,
 }) => {
   const { settings, lines, foremen, audits, templates } = data;
@@ -138,96 +158,187 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   const avgStyle = getScoreBadgeClasses(recentAudits.length > 0 ? averagePlantScore : null);
 
+  // Pilne przypomnienia (zaległe lub na dziś, jeszcze niewykonane)
+  const urgentReminders = reminders.filter((r) => !r.isCompleted && (r.isOverdue || r.isToday));
+
   return (
-    <div className="space-y-7">
-      {/* HERO CARD: Firma, średni wynik zakładu i główne CTA */}
+    <div className="space-y-6">
+      {/* HERO CARD: Na urządzeniach mobilnych przycisk ROZPOCZNIJ NOWY AUDYT znajduje się WYŻEJ niż Średni wynik zakładu! */}
       <section className="relative overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 rounded-3xl border border-zinc-800 p-5 sm:p-7 shadow-2xl">
         <div className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 bg-amber-500/10 blur-3xl rounded-full" />
 
-        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-zinc-950 text-amber-400 flex items-center justify-center shrink-0 border border-zinc-800 shadow-inner">
-              <Building2 className="w-7 h-7" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-amber-400" />
-                  {formatPolishTodayLong()}
-                </span>
-                <span className="hidden sm:inline text-zinc-700">•</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-zinc-950 text-white border border-zinc-800 normal-case font-black tracking-tight">
-                  Kaizen<span className="text-amber-400">.io</span>
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1.5">
-                {settings.companyName}
-              </h1>
-              <p className="text-xs sm:text-sm text-zinc-400 font-medium mt-0.5">
-                {settings.companySubtitle}
-              </p>
-            </div>
+        {/* 1. Nagłówek firmy */}
+        <div className="relative flex items-start gap-4">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-zinc-950 text-amber-400 flex items-center justify-center shrink-0 border border-zinc-800 shadow-inner">
+            <Building2 className="w-6 h-6 sm:w-7 sm:h-7" />
           </div>
-
-          {/* Kafelek podsumowujący średni wynik zakładu */}
-          <div className="flex items-stretch gap-3 sm:gap-4">
-            <div
-              className={`flex-1 lg:w-60 rounded-2xl border p-4 flex items-center justify-between backdrop-blur-sm ${avgStyle.badge}`}
-            >
-              <div>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-85">
-                  Średni wynik zakładu
-                </p>
-                <p className="text-3xl sm:text-4xl font-black tracking-tight mt-0.5 text-white">
-                  {recentAudits.length > 0 ? `${averagePlantScore}%` : '—'}
-                </p>
-                <p className="text-[11px] font-bold mt-1 opacity-80">
-                  Cel: {settings.targetScorePercent}% • Audytów: {audits.length}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-zinc-950/70 border border-white/10 flex items-center justify-center shrink-0">
-                <ClipboardCheck className="w-6 h-6" />
-              </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                {formatPolishTodayLong()}
+              </span>
+              <span className="hidden sm:inline text-zinc-700">•</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-zinc-950 text-white border border-zinc-800 normal-case font-black tracking-tight">
+                Kaizen<span className="text-amber-400">.io</span>
+              </span>
             </div>
+            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
+              {settings.companyName}
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-400 font-medium mt-0.5">
+              {settings.companySubtitle}
+            </p>
           </div>
         </div>
 
-        {/* Przycisk główny CTA pod kciuk */}
-        <div className="relative mt-6 pt-5 border-t border-zinc-800/90 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => onStartAudit()}
-            className="w-full sm:w-auto flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-[0.99] text-zinc-950 font-black text-base sm:text-lg tracking-wide shadow-xl shadow-amber-500/15 flex items-center justify-center gap-3 transition"
-          >
-            <span className="w-8 h-8 rounded-xl bg-zinc-950 text-amber-400 flex items-center justify-center">
-              <Play className="w-4 h-4 fill-current ml-0.5" />
-            </span>
-            <span>ROZPOCZNIJ NOWY AUDYT</span>
-            <ArrowRight className="w-5 h-5 ml-0.5 stroke-[2.5]" />
-          </button>
-
-          <div className="flex items-center justify-between sm:justify-end gap-3 px-4 py-3.5 rounded-2xl bg-zinc-950/80 border border-zinc-800 text-xs font-bold text-zinc-300">
-            <span>Otwarte usterki na hali:</span>
-            <span
-              className={`px-2.5 py-1 rounded-lg font-black text-sm ${
-                totalOpenDefects > 0
-                  ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                  : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-              }`}
+        {/* 2. Układ responsywny: Na MOBILE przycisk ROZPOCZNIJ NOWY AUDYT jest PIERWSZY (nad średnim wynikiem zakładu!) */}
+        <div className="relative mt-5 flex flex-col lg:flex-row lg:items-stretch gap-4">
+          {/* GŁÓWNE CTA — order-1 na mobile (na samej górze!) */}
+          <div className="order-1 lg:order-2 flex-1 flex flex-col justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => onStartAudit()}
+              className="w-full py-4 sm:py-5 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-[0.99] text-zinc-950 font-black text-base sm:text-lg tracking-wide shadow-xl shadow-amber-500/20 flex items-center justify-center gap-3 transition"
             >
-              {totalOpenDefects}
-            </span>
-            {totalCriticalOpen > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold shadow-sm">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                {totalCriticalOpen} BHP
+              <span className="w-8 h-8 rounded-xl bg-zinc-950 text-amber-400 flex items-center justify-center shrink-0">
+                <Play className="w-4 h-4 fill-current ml-0.5" />
               </span>
-            )}
+              <span>ROZPOCZNIJ NOWY AUDYT</span>
+              <ArrowRight className="w-5 h-5 ml-0.5 stroke-[2.5] shrink-0" />
+            </button>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-zinc-950/85 border border-zinc-800 text-xs font-bold text-zinc-300">
+              <div className="flex items-center gap-2">
+                <span>Otwarte usterki na hali:</span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-lg font-black text-sm ${
+                    totalOpenDefects > 0
+                      ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                      : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                  }`}
+                >
+                  {totalOpenDefects}
+                </span>
+                {totalCriticalOpen > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">
+                    <AlertTriangle className="w-3 h-3" />
+                    {totalCriticalOpen} BHP
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenDashboards}
+                className="text-amber-400 hover:text-amber-300 font-extrabold inline-flex items-center gap-1"
+              >
+                <span>Dashboardy miesiąca</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* KAFELEK ŚREDNIEGO WYNIKU ZAKŁADU — order-2 na mobile (poniżej przycisku Rozpocznij nowy audyt!) */}
+          <div
+            className={`order-2 lg:order-1 lg:w-64 rounded-2xl border p-4 flex items-center justify-between backdrop-blur-sm ${avgStyle.badge}`}
+          >
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-85">
+                Średni wynik zakładu
+              </p>
+              <p className="text-3xl sm:text-4xl font-black tracking-tight mt-0.5 text-white">
+                {recentAudits.length > 0 ? `${averagePlantScore}%` : '—'}
+              </p>
+              <p className="text-[11px] font-bold mt-1 opacity-80">
+                Cel: {settings.targetScorePercent}% • Audytów: {audits.length}
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-2xl bg-zinc-950/70 border border-white/10 flex items-center justify-center shrink-0">
+              <ClipboardCheck className="w-6 h-6" />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* SEKCJA WYBORU RODZAJU AUDYTU (Karty typów audytów z przypisanymi pytaniami) */}
+      {/* PASEK PRZYPOMINAJEK Z KALENDARZA CYKLICZNEGO */}
+      {urgentReminders.length > 0 && (
+        <section className="bg-gradient-to-r from-amber-500/15 via-zinc-900 to-zinc-900 rounded-3xl border border-amber-500/35 p-4 sm:p-5 shadow-xl space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-400 text-zinc-950 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
+                <BellRing className="w-5 h-5 stroke-[2.5]" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-white">
+                  Przypomnienia o Zaplanowanych Audytach ({urgentReminders.length})
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Cykliczne obchody wymagające wykonania dzisiaj lub zaległe
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenCalendar}
+              className="text-xs font-extrabold text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"
+            >
+              <span>Pełny kalendarz</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {urgentReminders.slice(0, 4).map((occ) => {
+              const line = lines.find((l) => l.id === occ.rule.lineId);
+              const tpl = templates.find((t) => t.id === occ.rule.templateId);
+              return (
+                <div
+                  key={`${occ.rule.id}-${occ.dateIso}`}
+                  className="p-3.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                          occ.isOverdue
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                            : 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
+                        }`}
+                      >
+                        {occ.isOverdue ? `ZALEGŁY (${occ.dateIso})` : `DZIŚ ${occ.rule.reminderTime}`}
+                      </span>
+                      <span className="text-[10px] font-bold text-zinc-500">
+                        {RECURRENCE_LABELS[occ.rule.frequency]}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm font-black text-white truncate mt-1">
+                      {occ.rule.title}
+                    </p>
+                    <p className="text-[11px] text-zinc-400 truncate flex items-center gap-1 mt-0.5">
+                      <Clock className="w-3 h-3 text-amber-400 shrink-0" />
+                      <span>
+                        {line?.name || 'Linia'} • {tpl?.shortTag || 'Audyt'}
+                      </span>
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onStartAudit(occ.rule.lineId, occ.rule.templateId, occ.rule)}
+                    className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-black text-xs shrink-0 transition"
+                  >
+                    Wykonaj
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* SEKCJA WYBORU RODZAJU AUDYTU */}
       <section className="space-y-3.5">
         <div className="flex items-center justify-between px-1">
           <div>
@@ -349,7 +460,6 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     </div>
                   </div>
 
-                  {/* Pasek postępu wyniku */}
                   <div className="mt-4 w-full h-2.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
                     <div
                       className={`h-full rounded-full transition-all ${style.bar}`}
@@ -357,7 +467,6 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     />
                   </div>
 
-                  {/* Metadane linii */}
                   <div className="mt-4 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between py-1.5 border-b border-zinc-800/80">
                       <span className="text-zinc-400 font-semibold flex items-center gap-1.5">
@@ -399,7 +508,6 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   </div>
                 </div>
 
-                {/* Akcje na karcie linii */}
                 <div className="mt-5 pt-3.5 border-t border-zinc-800/80 flex items-center gap-2.5">
                   <button
                     type="button"

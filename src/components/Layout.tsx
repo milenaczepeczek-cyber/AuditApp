@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
-  BarChart3,
+  Bell,
+  CalendarDays,
   ClipboardCheck,
+  Database,
   Download,
   Home,
+  LayoutDashboard,
   PlusCircle,
   Settings,
   Share,
@@ -13,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { NavTab } from '../types';
+import { SyncConnectionMode } from '../utils/apiClient';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -24,6 +28,8 @@ interface LayoutProps {
   onSelectTab: (tab: NavTab) => void;
   onStartNewAudit: () => void;
   companyName: string;
+  dueRemindersCount?: number;
+  syncMode?: SyncConnectionMode;
   hideNavigation?: boolean;
   children: React.ReactNode;
 }
@@ -33,6 +39,8 @@ export const Layout: React.FC<LayoutProps> = ({
   onSelectTab,
   onStartNewAudit,
   companyName,
+  dueRemindersCount = 0,
+  syncMode = 'offline-local',
   hideNavigation = false,
   children,
 }) => {
@@ -73,7 +81,6 @@ export const Layout: React.FC<LayoutProps> = ({
       }
       return;
     }
-    // Na iPhonie (iOS) lub przeglądarkach bez auto-promptu otwórz czytelną instrukcję 2 kliknięć
     setShowInstallHelpModal(true);
   };
 
@@ -81,7 +88,13 @@ export const Layout: React.FC<LayoutProps> = ({
     typeof navigator !== 'undefined' &&
     /iPad|iPhone|iPod/.test(navigator.userAgent);
 
-  const navItems: { id: NavTab; label: string; shortLabel: string; icon: React.ReactNode }[] = [
+  const navItems: {
+    id: NavTab;
+    label: string;
+    shortLabel: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }[] = [
     {
       id: 'start',
       label: 'Start (Panel Główny)',
@@ -89,10 +102,17 @@ export const Layout: React.FC<LayoutProps> = ({
       icon: <Home className="w-5 h-5" />,
     },
     {
+      id: 'calendar',
+      label: 'Kalendarz i Przypomnienia',
+      shortLabel: 'Kalendarz',
+      icon: <CalendarDays className="w-5 h-5" />,
+      badge: dueRemindersCount,
+    },
+    {
       id: 'history',
-      label: 'Historia i Trendy',
-      shortLabel: 'Historia',
-      icon: <BarChart3 className="w-5 h-5" />,
+      label: 'Dashboardy i Historia',
+      shortLabel: 'Dashboardy',
+      icon: <LayoutDashboard className="w-5 h-5" />,
     },
     {
       id: 'settings',
@@ -108,7 +128,6 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col md:flex-row relative overflow-x-hidden">
-      {/* Dyskretna poświata tła */}
       <div className="pointer-events-none fixed top-0 left-1/3 w-[520px] h-[320px] bg-amber-500/5 blur-[130px] rounded-full -z-0" />
       <div className="pointer-events-none fixed bottom-0 right-1/4 w-[450px] h-[300px] bg-emerald-500/5 blur-[130px] rounded-full -z-0" />
 
@@ -152,14 +171,21 @@ export const Layout: React.FC<LayoutProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition ${
+                className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition ${
                   isActive
                     ? 'bg-zinc-900 text-white border border-zinc-700/80 shadow-md'
                     : 'text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-100 border border-transparent'
                 }`}
               >
-                <span className={isActive ? 'text-amber-400' : 'text-zinc-500'}>{item.icon}</span>
-                <span>{item.label}</span>
+                <div className="flex items-center gap-3">
+                  <span className={isActive ? 'text-amber-400' : 'text-zinc-500'}>{item.icon}</span>
+                  <span>{item.label}</span>
+                </div>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[11px] font-black">
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -176,12 +202,30 @@ export const Layout: React.FC<LayoutProps> = ({
               <span>POBIERZ APLIKACJĘ</span>
             </button>
           )}
-          <div className="flex items-center gap-2 text-emerald-400 font-bold">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>Tryb Offline Ready</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-emerald-400 font-bold">
+              {syncMode === 'backend-api' ? (
+                <>
+                  <Database className="w-4 h-4 shrink-0" />
+                  <span>Backend API Połączony</span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>Tryb Offline PWA</span>
+                </>
+              )}
+            </div>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                syncMode === 'backend-api' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+              }`}
+            />
           </div>
           <p className="leading-relaxed text-[11px] text-zinc-400">
-            Audyty 5S, BHP, Jakości i TPM wraz ze zdjęciami zapisują się lokalnie na urządzeniu.
+            {syncMode === 'backend-api'
+              ? 'Dane audytów, kalendarza i dashboardów są zapisywane w bazie Node.js REST API oraz pamięci urządzenia.'
+              : 'Dane audytów, kalendarza i dashboardów zapisują się lokalnie na urządzeniu.'}
           </p>
           <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 pt-1.5 border-t border-zinc-800">
             <WifiOff className="w-3.5 h-3.5" />
@@ -190,7 +234,7 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
       </aside>
 
-      {/* Górny pasek marki na urządzeniach mobilnych — ZAWSZE widoczny przycisk Pobierz apkę */}
+      {/* Górny pasek marki na urządzeniach mobilnych */}
       <header className="md:hidden sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-xl text-white px-4 py-3 border-b border-zinc-800/90 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-zinc-950 flex items-center justify-center shadow-md shadow-amber-500/20">
@@ -201,20 +245,36 @@ export const Layout: React.FC<LayoutProps> = ({
           </span>
         </div>
 
-        {!isInstalledStandalone ? (
-          <button
-            type="button"
-            onClick={handleInstallClick}
-            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-zinc-950 font-black text-xs flex items-center gap-1.5 shrink-0 shadow-md shadow-amber-500/20 transition"
-          >
-            <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Pobierz apkę</span>
-          </button>
-        ) : (
-          <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase">
-            Aplikacja PWA
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {dueRemindersCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onSelectTab('calendar')}
+              className="relative p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-amber-400"
+              aria-label="Przypomnienia o audytach"
+            >
+              <Bell className="w-4 h-4" />
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">
+                {dueRemindersCount}
+              </span>
+            </button>
+          )}
+
+          {!isInstalledStandalone ? (
+            <button
+              type="button"
+              onClick={handleInstallClick}
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-zinc-950 font-black text-xs flex items-center gap-1.5 shrink-0 shadow-md shadow-amber-500/20 transition"
+            >
+              <Download className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Pobierz apkę</span>
+            </button>
+          ) : (
+            <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase">
+              PWA
+            </span>
+          )}
+        </div>
       </header>
 
       {/* Główna zawartość */}
@@ -223,7 +283,6 @@ export const Layout: React.FC<LayoutProps> = ({
           {children}
         </div>
 
-        {/* Stopka aplikacji */}
         <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-5 border-t border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
           <div className="flex items-center gap-1.5 font-extrabold text-zinc-200">
             <span>
@@ -231,21 +290,21 @@ export const Layout: React.FC<LayoutProps> = ({
             </span>
             <span className="text-zinc-700">•</span>
             <span className="font-semibold text-zinc-400">
-              Mobilne Audyty Produkcji, BHP, Jakości i 5S
+              Mobilne Audyty Produkcji, Kalendarz i Dashboardy BI
             </span>
           </div>
           <div className="text-[11px] font-medium text-zinc-500">
-            Tryb Offline PWA • Dane przechowywane lokalnie ({companyName})
+            {syncMode === 'backend-api' ? 'Backend API: Aktywny' : 'Tryb Offline PWA'} • {companyName}
           </div>
         </footer>
       </main>
 
-      {/* Nawigacja dolna pod kciuk (Mobile) */}
+      {/* Nawigacja dolna pod kciuk (Mobile - 4 zakładki) */}
       <nav
         aria-label="Nawigacja główna"
         className="md:hidden fixed bottom-0 inset-x-0 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800 z-40 pb-safe shadow-[0_-8px_24px_rgba(0,0,0,0.6)]"
       >
-        <div className="grid grid-cols-3 h-16">
+        <div className="grid grid-cols-4 h-16">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -253,18 +312,23 @@ export const Layout: React.FC<LayoutProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 text-xs font-extrabold transition active:scale-95 ${
+                className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-extrabold transition active:scale-95 ${
                   isActive ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
                 <div
-                  className={`px-4 py-1 rounded-full transition ${
+                  className={`relative px-3.5 py-1 rounded-full transition ${
                     isActive
                       ? 'bg-amber-400/15 text-amber-400 border border-amber-400/30'
                       : 'bg-transparent'
                   }`}
                 >
                   {item.icon}
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="absolute -top-1 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">
+                      {item.badge}
+                    </span>
+                  )}
                 </div>
                 <span>{item.shortLabel}</span>
               </button>
@@ -273,7 +337,7 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
       </nav>
 
-      {/* Modal instalacji PWA (dla iOS / Safari oraz przeglądarek bez automatycznego okna) */}
+      {/* Modal instalacji PWA */}
       {showInstallHelpModal && (
         <div
           className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -312,13 +376,18 @@ export const Layout: React.FC<LayoutProps> = ({
                 </p>
                 <ol className="space-y-2.5 list-decimal pl-4 font-semibold">
                   <li>
-                    Kliknij ikonę <strong className="text-white inline-flex items-center gap-1">Udostępnij <Share className="w-3.5 h-3.5 text-amber-400 inline" /></strong> na dolnym lub górnym pasku przeglądarki.
+                    Kliknij ikonę{' '}
+                    <strong className="text-white inline-flex items-center gap-1">
+                      Udostępnij <Share className="w-3.5 h-3.5 text-amber-400 inline" />
+                    </strong>{' '}
+                    na pasku przeglądarki.
                   </li>
                   <li>
-                    Przewiń listę w dół i wybierz <strong className="text-white">„Dodaj do ekranu początkowego”</strong>.
+                    Przewiń w dół i wybierz{' '}
+                    <strong className="text-white">„Dodaj do ekranu początkowego”</strong>.
                   </li>
                   <li>
-                    Potwierdź przyciskiem <strong className="text-amber-400">Dodaj</strong> w prawym górnym rogu.
+                    Potwierdź przyciskiem <strong className="text-amber-400">Dodaj</strong>.
                   </li>
                 </ol>
               </div>
@@ -330,10 +399,11 @@ export const Layout: React.FC<LayoutProps> = ({
                   </p>
                   <ol className="space-y-1.5 list-decimal pl-4 font-semibold">
                     <li>
-                      Kliknij menu przeglądarki <strong className="text-white">⋮ (trzy kropki)</strong> w rogu ekranu.
+                      Kliknij menu przeglądarki <strong className="text-white">⋮ (trzy kropki)</strong>.
                     </li>
                     <li>
-                      Wybierz <strong className="text-white">„Zainstaluj aplikację”</strong> lub <strong className="text-white">„Dodaj do ekranu głównego”</strong>.
+                      Wybierz <strong className="text-white">„Zainstaluj aplikację”</strong> lub{' '}
+                      <strong className="text-white">„Dodaj do ekranu głównego”</strong>.
                     </li>
                   </ol>
                 </div>
@@ -343,7 +413,7 @@ export const Layout: React.FC<LayoutProps> = ({
                     Na komputerze (Chrome / Edge / Brave):
                   </p>
                   <p className="font-medium text-zinc-300">
-                    Kliknij ikonkę instalacji (monitor ze strzałką w dół) po prawej stronie paska adresu przeglądarki.
+                    Kliknij ikonkę instalacji (monitor ze strzałką w dół) po prawej stronie paska adresu.
                   </p>
                 </div>
               </div>

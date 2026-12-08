@@ -21,6 +21,7 @@ export interface AuditSessionConfig {
   templateId: string;
   templateName: string;
   auditorName: string;
+  scheduledRuleId?: string;
 }
 
 interface AuditConfigModalProps {

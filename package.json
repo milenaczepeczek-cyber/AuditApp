@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node server/index.mjs",
     "build": "tsc -b && vite build && node scripts/build-standalone.mjs",
     "preview": "vite preview"
   },

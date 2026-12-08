@@ -4,3 +4,5 @@ dist
 *.local
 Kaizen_io_Aplikacja.html
 Uruchom_Kaizen_io.bat
+server/db/*.json
+server/db/*.tmp

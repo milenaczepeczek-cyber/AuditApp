@@ -4,9 +4,11 @@ import {
   AuditQuestion,
   AuditTemplate,
   CompletedAudit,
+  DashboardWidgetConfig,
   Foreman,
   PILLARS_5S,
   ProductionLine,
+  ScheduledAuditRule,
 } from '../types';
 
 function createDemoPhotoSvgDataUrl(
@@ -81,9 +83,7 @@ export const DEMO_LINES: ProductionLine[] = [
   },
 ];
 
-// ============================================================================
-// SZABLON 1: AUDYT STANDARDU 5S (15 pytań)
-// ============================================================================
+// SZABLON 1: 5S
 export const DEMO_QUESTIONS_5S: AuditQuestion[] = [
   {
     id: 'q-1',
@@ -177,9 +177,7 @@ export const DEMO_QUESTIONS_5S: AuditQuestion[] = [
   },
 ];
 
-// ============================================================================
-// SZABLON 2: AUDYT BEZPIECZEŃSTWA BHP I PPOŻ (10 pytań)
-// ============================================================================
+// SZABLON 2: BHP I PPOŻ
 export const CATEGORIES_BHP: string[] = [
   '1. Środki Ochrony Indywidualnej (ŚOI)',
   '2. Bezpieczeństwo Maszyn i LOTO',
@@ -250,9 +248,7 @@ export const DEMO_QUESTIONS_BHP: AuditQuestion[] = [
   },
 ];
 
-// ============================================================================
-// SZABLON 3: AUDYT JAKOŚCI PROCESU LPA / ISO 9001 (10 pytań)
-// ============================================================================
+// SZABLON 3: JAKOŚĆ PROCESU LPA / ISO 9001
 export const CATEGORIES_QUALITY: string[] = [
   '1. Dokumentacja i Parametry Procesu',
   '2. Pomiary i Zabezpieczenia Poka-Yoke',
@@ -323,9 +319,7 @@ export const DEMO_QUESTIONS_QUALITY: AuditQuestion[] = [
   },
 ];
 
-// ============================================================================
-// SZABLON 4: AUDYT UTRZYMANIA RUCHU TPM (10 pytań)
-// ============================================================================
+// SZABLON 4: UTRZYMANIE RUCHU TPM
 export const CATEGORIES_TPM: string[] = [
   '1. Stan Techniczny i Szczelność',
   '2. Smarowanie i Media Robocze',
@@ -441,26 +435,30 @@ export const DEMO_TEMPLATES: AuditTemplate[] = [
 
 export const DEMO_TEMPLATE_5S: AuditTemplate = DEMO_TEMPLATES[0];
 
-function formatOffsetDate(daysAgo: number, hourStr = '09:15'): { iso: string; short: string } {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
+function formatDateObj(d: Date, hourStr = '09:15'): { iso: string; short: string } {
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
   const short = `${yyyy}-${mm}-${dd}`;
-  return {
-    short,
-    iso: `${short} ${hourStr}`,
-  };
+  return { short, iso: `${short} ${hourStr}` };
+}
+
+function formatOffsetDate(daysAgo: number, hourStr = '09:15'): { iso: string; short: string } {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return formatDateObj(d, hourStr);
+}
+
+function formatPrevMonthDay(dayOfMonth: number, hourStr = '10:15'): { iso: string; short: string } {
+  const now = new Date();
+  const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, dayOfMonth);
+  return formatDateObj(prevMonthDate, hourStr);
 }
 
 function formatFutureDate(daysAhead: number): string {
   const d = new Date();
   d.setDate(d.getDate() + daysAhead);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
+  return formatDateObj(d).short;
 }
 
 function buildDemoAnswers(
@@ -486,14 +484,278 @@ function buildDemoAnswers(
   });
 }
 
+export function createDefaultSchedules(): ScheduledAuditRule[] {
+  const today = formatOffsetDate(0).short;
+  const sevenDaysAgo = formatOffsetDate(7).short;
+  const twoDaysAhead = formatFutureDate(2);
+  const prevMonth15 = formatPrevMonthDay(15).short;
+
+  return [
+    {
+      id: 'sched-weekly-5s',
+      title: 'Cotygodniowy Obchód 5S — Montaż A',
+      templateId: 'tpl-5s-standard',
+      lineId: 'line-a',
+      foremanId: 'foreman-1',
+      shift: 'Zmiana I',
+      startDate: sevenDaysAgo,
+      reminderTime: '09:30',
+      frequency: 'WEEKLY',
+      reminderEnabled: true,
+      active: true,
+      completedDates: [sevenDaysAgo], // Dzisiejszy termin (today) jest do wykonania — pokaże żywą przypominajkę!
+    },
+    {
+      id: 'sched-biweekly-lpa',
+      title: 'Audyt Jakości LPA — Pakowanie B',
+      templateId: 'tpl-quality-lpa',
+      lineId: 'line-b',
+      foremanId: 'foreman-2',
+      shift: 'Zmiana II',
+      startDate: twoDaysAhead,
+      reminderTime: '14:15',
+      frequency: 'BIWEEKLY',
+      reminderEnabled: true,
+      active: true,
+      completedDates: [],
+    },
+    {
+      id: 'sched-monthly-bhp',
+      title: 'Comiesięczna Kontrola BHP i PPOŻ',
+      templateId: 'tpl-bhp-ppoz',
+      lineId: 'line-mag',
+      foremanId: 'foreman-3',
+      shift: 'Zmiana I',
+      startDate: prevMonth15,
+      reminderTime: '08:00',
+      frequency: 'MONTHLY',
+      reminderEnabled: true,
+      active: true,
+      completedDates: [prevMonth15],
+    },
+    {
+      id: 'sched-today-tpm',
+      title: 'Przegląd Szczelności i Smarowania TPM',
+      templateId: 'tpl-tpm-ur',
+      lineId: 'line-a',
+      foremanId: 'foreman-1',
+      shift: 'Zmiana I',
+      startDate: today,
+      reminderTime: '11:00',
+      frequency: 'MONTHLY',
+      reminderEnabled: true,
+      active: true,
+      completedDates: [],
+    },
+  ];
+}
+
+export function createDefaultDashboardConfig(): DashboardWidgetConfig {
+  return {
+    chartStyle: 'area',
+    defaultPeriod: 'prev_month',
+    showKpiCards: true,
+    showTrendChart: true,
+    showCategoryDonut: true,
+    showLineRanking: true,
+    showExecutiveNote: true,
+    executiveNoteTitle: 'Podsumowanie Zarządcze Miesiąca (Raport Kierownictwa)',
+    executiveNoteContent:
+      'W poprzednim miesiącu zrealizowano plan audytów 5S, BHP, Jakości LPA oraz TPM na wszystkich kluczowych obszarach. Najwyższą stabilność procesu utrzymała Linia Pakowania B (średnia powyżej 88%). Główne działania korygujące skupiono na eliminacji wycieków hydraulicznych na prasie PM-02 oraz odblokowaniu dróg ewakuacyjnych w Magazynie Komponentów.',
+  };
+}
+
+export function createPreviousMonthDemoAudits(companyName: string): CompletedAudit[] {
+  const pm1 = formatPrevMonthDay(4, '08:45');
+  const pm2 = formatPrevMonthDay(9, '11:20');
+  const pm3 = formatPrevMonthDay(15, '09:10');
+  const pm4 = formatPrevMonthDay(21, '14:30');
+  const pm5 = formatPrevMonthDay(27, '10:05');
+
+  return [
+    {
+      id: 'audit-prev-5',
+      date: pm5.iso,
+      dateShort: pm5.short,
+      companyName,
+      lineId: 'line-b',
+      lineName: 'Linia Pakowania B',
+      shift: 'Zmiana II',
+      foremanId: 'foreman-2',
+      foremanName: 'Anna Nowak',
+      templateId: 'tpl-5s-standard',
+      templateName: 'Audyt Standardu 5S',
+      auditorName: 'inż. Krzysztof Adamski',
+      scorePercent: 93,
+      okCount: 14,
+      errorCount: 1,
+      naCount: 0,
+      answers: buildDemoAnswers(DEMO_QUESTIONS_5S, {
+        'q-9': {
+          status: 'ERROR',
+          priority: 'LOW',
+          kaizenNote: 'Uzupełnić zapas czyściwa przemysłowego w kąciku czystości 5S przy owijarce.',
+          dueDate: pm5.short,
+        },
+      }),
+    },
+    {
+      id: 'audit-prev-4',
+      date: pm4.iso,
+      dateShort: pm4.short,
+      companyName,
+      lineId: 'line-a',
+      lineName: 'Linia Montażowa A',
+      shift: 'Zmiana I',
+      foremanId: 'foreman-1',
+      foremanName: 'Marek Kowalski',
+      templateId: 'tpl-tpm-ur',
+      templateName: 'Audyt Utrzymania Ruchu (TPM)',
+      auditorName: 'inż. Krzysztof Adamski',
+      scorePercent: 80,
+      okCount: 8,
+      errorCount: 2,
+      naCount: 0,
+      answers: buildDemoAnswers(DEMO_QUESTIONS_TPM, {
+        'tpm-3': {
+          status: 'ERROR',
+          priority: 'MEDIUM',
+          kaizenNote: 'Nieszczelność szybkozłączki sprężonego powietrza na wyspie zaworowej nr 2 — wymienić uszczelnienie.',
+          dueDate: pm5.short,
+          photoDataUrl: createDemoPhotoSvgDataUrl(
+            'Nieszczelność szybkozłączki FRL',
+            'Linia Montażowa A • Wyspa zaworowa W-02',
+            '#D97706',
+            'TPM • POWIETRZE'
+          ),
+        },
+        'tpm-7': {
+          status: 'ERROR',
+          priority: 'LOW',
+          kaizenNote: 'Zabrudzona mata filtracyjna wentylatora szafy sterowniczej S-01 — wymienić wkład.',
+          dueDate: pm5.short,
+        },
+      }),
+    },
+    {
+      id: 'audit-prev-3',
+      date: pm3.iso,
+      dateShort: pm3.short,
+      companyName,
+      lineId: 'line-mag',
+      lineName: 'Magazyn Komponentów',
+      shift: 'Zmiana I',
+      foremanId: 'foreman-3',
+      foremanName: 'Piotr Wiśniewski',
+      templateId: 'tpl-bhp-ppoz',
+      templateName: 'Audyt Bezpieczeństwa BHP i PPOŻ',
+      auditorName: 'mgr Karolina Mazur',
+      scorePercent: 70,
+      okCount: 7,
+      errorCount: 3,
+      naCount: 0,
+      answers: buildDemoAnswers(DEMO_QUESTIONS_BHP, {
+        'bhp-6': {
+          status: 'ERROR',
+          priority: 'CRITICAL',
+          kaizenNote: 'Paleta EUR wystawiona poza żółtą linię w alejce ewakuacyjnej B1 — natychmiast przestawić do gniazda buforowego.',
+          dueDate: pm3.short,
+          photoDataUrl: createDemoPhotoSvgDataUrl(
+            'Zastawiona alejka ewakuacyjna B1',
+            'Magazyn Komponentów • Sektor B',
+            '#DC2626',
+            'KRYTYCZNY BHP'
+          ),
+        },
+        'bhp-7': {
+          status: 'ERROR',
+          priority: 'MEDIUM',
+          kaizenNote: 'Uzupełnić brakujące plastry i sól fizjologiczną w apteczce ściennej A-02.',
+          dueDate: pm4.short,
+        },
+        'bhp-8': {
+          status: 'ERROR',
+          priority: 'MEDIUM',
+          kaizenNote: 'Odnowić wytartą etykietę CLP na spryskiwaczu warsztatowym.',
+          dueDate: pm4.short,
+        },
+      }),
+    },
+    {
+      id: 'audit-prev-2',
+      date: pm2.iso,
+      dateShort: pm2.short,
+      companyName,
+      lineId: 'line-b',
+      lineName: 'Linia Pakowania B',
+      shift: 'Zmiana II',
+      foremanId: 'foreman-2',
+      foremanName: 'Anna Nowak',
+      templateId: 'tpl-quality-lpa',
+      templateName: 'Audyt Jakości Procesu (LPA / ISO)',
+      auditorName: 'mgr Karolina Mazur',
+      scorePercent: 90,
+      okCount: 9,
+      errorCount: 1,
+      naCount: 0,
+      answers: buildDemoAnswers(DEMO_QUESTIONS_QUALITY, {
+        'lpa-6': {
+          status: 'ERROR',
+          priority: 'LOW',
+          kaizenNote: 'Jednorazowe opóźnienie wpisu kontrolnego SPC o 20 minut podczas przezbrojenia.',
+          dueDate: pm3.short,
+        },
+      }),
+    },
+    {
+      id: 'audit-prev-1',
+      date: pm1.iso,
+      dateShort: pm1.short,
+      companyName,
+      lineId: 'line-a',
+      lineName: 'Linia Montażowa A',
+      shift: 'Zmiana I',
+      foremanId: 'foreman-1',
+      foremanName: 'Marek Kowalski',
+      templateId: 'tpl-5s-standard',
+      templateName: 'Audyt Standardu 5S',
+      auditorName: 'inż. Krzysztof Adamski',
+      scorePercent: 79,
+      okCount: 11,
+      errorCount: 3,
+      naCount: 1,
+      answers: buildDemoAnswers(DEMO_QUESTIONS_5S, {
+        'q-3': { status: 'NA' },
+        'q-4': {
+          status: 'ERROR',
+          priority: 'MEDIUM',
+          kaizenNote: 'Brak klucza dynamometrycznego na tablicy cieni po zakończeniu zmiany.',
+          dueDate: pm2.short,
+        },
+        'q-8': {
+          status: 'ERROR',
+          priority: 'LOW',
+          kaizenNote: 'Zakurzona osłona z poliwęglanu na gnieździe nr 2 — wyczyścić płynem antystatycznym.',
+          dueDate: pm2.short,
+        },
+        'q-12': {
+          status: 'ERROR',
+          priority: 'LOW',
+          kaizenNote: 'Nieuzupełniony wykres OEE z trzeciej zmiany na tablicy SQDC.',
+          dueDate: pm2.short,
+        },
+      }),
+    },
+  ];
+}
+
 export function createInitialDemoState(): AppStateData {
   const companyName = 'Zakład Produkcyjny Alfa Sp. z o.o.';
 
-  const d1 = formatOffsetDate(16, '10:20');
-  const d2 = formatOffsetDate(9, '14:40');
-  const d3 = formatOffsetDate(2, '08:35');
+  const d1 = formatOffsetDate(5, '10:20');
+  const d2 = formatOffsetDate(3, '14:40');
+  const d3 = formatOffsetDate(1, '08:35');
 
-  // Audyt 1: Magazyn Komponentów (BHP i PPOŻ -> 8/10 = 80%)
   const answers1 = buildDemoAnswers(DEMO_QUESTIONS_BHP, {
     'bhp-6': {
       status: 'ERROR',
@@ -523,7 +785,6 @@ export function createInitialDemoState(): AppStateData {
     },
   });
 
-  // Audyt 2: Linia Pakowania B (Jakość LPA -> 9/10 = 90%)
   const answers2 = buildDemoAnswers(DEMO_QUESTIONS_QUALITY, {
     'lpa-4': {
       status: 'ERROR',
@@ -540,7 +801,6 @@ export function createInitialDemoState(): AppStateData {
     },
   });
 
-  // Audyt 3: Linia Montażowa A (5S -> 12 OK, 2 ERROR, 1 NA -> 86%)
   const answers3 = buildDemoAnswers(DEMO_QUESTIONS_5S, {
     'q-3': {
       status: 'NA',
@@ -573,7 +833,7 @@ export function createInitialDemoState(): AppStateData {
     },
   });
 
-  const audits: CompletedAudit[] = [
+  const currentMonthAudits: CompletedAudit[] = [
     {
       id: 'audit-demo-3',
       date: d3.iso,
@@ -633,6 +893,8 @@ export function createInitialDemoState(): AppStateData {
     },
   ];
 
+  const prevMonthAudits = createPreviousMonthDemoAudits(companyName);
+
   return {
     settings: {
       companyName,
@@ -643,6 +905,8 @@ export function createInitialDemoState(): AppStateData {
     lines: DEMO_LINES,
     foremen: DEMO_FOREMEN,
     templates: DEMO_TEMPLATES,
-    audits,
+    audits: [...currentMonthAudits, ...prevMonthAudits],
+    schedules: createDefaultSchedules(),
+    dashboardConfig: createDefaultDashboardConfig(),
   };
 }

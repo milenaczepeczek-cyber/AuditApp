@@ -308,6 +308,7 @@ export const ActiveAuditScreen: React.FC<ActiveAuditScreenProps> = ({
       errorCount: finalStats.errorCount,
       naCount: finalStats.naCount,
       answers: orderedAnswers,
+      scheduledRuleId: config.scheduledRuleId,
     };
 
     onCompleteAudit(completedAudit);

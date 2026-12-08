@@ -18,6 +18,49 @@ export const SHIFTS: ShiftType[] = ['Zmiana I', 'Zmiana II', 'Zmiana III'];
 
 export type AuditIconKey = '5s' | 'bhp' | 'quality' | 'tpm' | 'custom';
 
+export type RecurrenceFrequency =
+  | 'ONCE'
+  | 'DAILY_WORKDAYS'
+  | 'WEEKLY'
+  | 'BIWEEKLY'
+  | 'MONTHLY';
+
+export const RECURRENCE_LABELS: Record<RecurrenceFrequency, string> = {
+  ONCE: 'Jednorazowo',
+  DAILY_WORKDAYS: 'Codziennie (Pn–Pt)',
+  WEEKLY: 'Co tydzień',
+  BIWEEKLY: 'Co 2 tygodnie',
+  MONTHLY: 'Co miesiąc',
+};
+
+export interface ScheduledAuditRule {
+  id: string;
+  title: string;
+  templateId: string;
+  lineId: string;
+  foremanId: string;
+  shift: ShiftType;
+  startDate: string; // YYYY-MM-DD
+  reminderTime: string; // HH:mm
+  frequency: RecurrenceFrequency;
+  reminderEnabled: boolean;
+  active: boolean;
+  completedDates: string[]; // Lista dat YYYY-MM-DD, w których wykonano lub odhaczono ten cykl
+  dismissedReminderDates?: string[]; // Daty YYYY-MM-DD wyciszonych przypomnień
+}
+
+export interface DashboardWidgetConfig {
+  chartStyle: 'area' | 'bar';
+  defaultPeriod: 'prev_month' | 'current_month' | 'last_90_days' | 'all';
+  showKpiCards: boolean;
+  showTrendChart: boolean;
+  showCategoryDonut: boolean;
+  showLineRanking: boolean;
+  showExecutiveNote: boolean;
+  executiveNoteTitle: string;
+  executiveNoteContent: string;
+}
+
 export interface ProductionLine {
   id: string;
   name: string;
@@ -79,6 +122,7 @@ export interface CompletedAudit {
   errorCount: number;
   naCount: number;
   answers: AuditAnswer[];
+  scheduledRuleId?: string;
 }
 
 export interface CompanySettings {
@@ -94,6 +138,8 @@ export interface AppStateData {
   foremen: Foreman[];
   templates: AuditTemplate[];
   audits: CompletedAudit[];
+  schedules: ScheduledAuditRule[];
+  dashboardConfig: DashboardWidgetConfig;
 }
 
-export type NavTab = 'start' | 'history' | 'settings';
+export type NavTab = 'start' | 'calendar' | 'history' | 'settings';

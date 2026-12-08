@@ -6,10 +6,20 @@ import {
   CompletedAudit,
   PILLARS_5S,
 } from '../types';
-import { createInitialDemoState, DEMO_TEMPLATES } from '../data/demoData';
+import {
+  createDefaultDashboardConfig,
+  createDefaultSchedules,
+  createInitialDemoState,
+  createPreviousMonthDemoAudits,
+  DEMO_TEMPLATES,
+} from '../data/demoData';
 
-const STORAGE_KEY = 'kaizen_io_pwa_state_v2';
-const PREV_STORAGE_KEYS = ['kaizen_io_pwa_state_v1', 'linecheck_pwa_state_v1'];
+const STORAGE_KEY = 'kaizen_io_pwa_state_v3';
+const PREV_STORAGE_KEYS = [
+  'kaizen_io_pwa_state_v2',
+  'kaizen_io_pwa_state_v1',
+  'linecheck_pwa_state_v1',
+];
 
 function normalizeTemplates(existing: AuditTemplate[]): AuditTemplate[] {
   const normalized = existing.map((tpl) => {
@@ -28,7 +38,6 @@ function normalizeTemplates(existing: AuditTemplate[]): AuditTemplate[] {
     };
   });
 
-  // Dołącz nowe predefiniowane szablony (BHP, Jakość LPA, TPM), jeśli użytkownik miał starszą wersję z 1 szablonem
   DEMO_TEMPLATES.forEach((demoTpl) => {
     if (!normalized.some((t) => t.id === demoTpl.id)) {
       normalized.push(demoTpl);
@@ -59,17 +68,45 @@ export function loadAppState(): AppStateData {
       return initial;
     }
 
-    const parsed = JSON.parse(raw) as AppStateData;
+    const parsed = JSON.parse(raw) as Partial<AppStateData>;
     if (!parsed || !Array.isArray(parsed.lines) || !Array.isArray(parsed.templates)) {
       const initial = createInitialDemoState();
       saveAppState(initial);
       return initial;
     }
 
+    const existingAudits = Array.isArray(parsed.audits) ? [...parsed.audits] : [];
+    const companyName =
+      parsed.settings?.companyName || 'Zakład Produkcyjny Alfa Sp. z o.o.';
+
+    // Jeśli użytkownik miał starszy stan bez danych z poprzedniego miesiąca, dołączamy je bez utraty jego własnych audytów
+    if (!existingAudits.some((a) => a.id.startsWith('audit-prev-'))) {
+      const prevDemo = createPreviousMonthDemoAudits(companyName);
+      prevDemo.forEach((pa) => {
+        if (!existingAudits.some((e) => e.id === pa.id)) {
+          existingAudits.push(pa);
+        }
+      });
+    }
+
     const upgraded: AppStateData = {
-      ...parsed,
+      settings: parsed.settings || createInitialDemoState().settings,
+      lines: parsed.lines,
+      foremen: Array.isArray(parsed.foremen)
+        ? parsed.foremen
+        : createInitialDemoState().foremen,
       templates: normalizeTemplates(parsed.templates),
+      audits: existingAudits.sort((a, b) => b.date.localeCompare(a.date)),
+      schedules:
+        Array.isArray(parsed.schedules) && parsed.schedules.length > 0
+          ? parsed.schedules
+          : createDefaultSchedules(),
+      dashboardConfig: {
+        ...createDefaultDashboardConfig(),
+        ...(parsed.dashboardConfig || {}),
+      },
     };
+
     saveAppState(upgraded);
     return upgraded;
   } catch (err) {
