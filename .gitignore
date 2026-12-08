@@ -1,0 +1,6 @@
+node_modules
+dist
+.DS_Store
+*.local
+Kaizen_io_Aplikacja.html
+Uruchom_Kaizen_io.bat
