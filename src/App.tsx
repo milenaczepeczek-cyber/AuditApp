@@ -25,6 +25,9 @@ export const App: React.FC = () => {
   const [preselectedLineId, setPreselectedLineId] = useState<string | undefined>(
     undefined
   );
+  const [preselectedTemplateId, setPreselectedTemplateId] = useState<
+    string | undefined
+  >(undefined);
 
   // Aktywny obchód na hali
   const [activeSession, setActiveSession] = useState<AuditSessionConfig | null>(
@@ -37,13 +40,13 @@ export const App: React.FC = () => {
     justCompleted: boolean;
   } | null>(null);
 
-  // Automatyczny zapis zmian w localStorage (pełny tryb offline)
   useEffect(() => {
     saveAppState(appData);
   }, [appData]);
 
-  const handleOpenAuditModal = (lineId?: string) => {
+  const handleOpenAuditModal = (lineId?: string, templateId?: string) => {
     setPreselectedLineId(lineId);
+    setPreselectedTemplateId(templateId);
     setIsConfigOpen(true);
   };
 
@@ -79,7 +82,6 @@ export const App: React.FC = () => {
     setSummaryAudit(null);
   };
 
-  // Jeśli trwa aktywny audyt na hali – pełnoekranowy widok bez dolnej nawigacji
   if (activeSession) {
     const tpl =
       appData.templates.find((t) => t.id === activeSession.templateId) ||
@@ -121,7 +123,9 @@ export const App: React.FC = () => {
       ) : activeTab === 'start' ? (
         <StartScreen
           data={appData}
-          onStartAudit={(lineId) => handleOpenAuditModal(lineId)}
+          onStartAudit={(lineId, templateId) =>
+            handleOpenAuditModal(lineId, templateId)
+          }
           onViewAuditSummary={(audit) =>
             setSummaryAudit({ audit, justCompleted: false })
           }
@@ -145,6 +149,7 @@ export const App: React.FC = () => {
         isOpen={isConfigOpen}
         data={appData}
         preselectedLineId={preselectedLineId}
+        preselectedTemplateId={preselectedTemplateId}
         onClose={() => setIsConfigOpen(false)}
         onConfirmStart={handleConfirmStartAudit}
       />

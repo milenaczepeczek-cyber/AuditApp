@@ -5,6 +5,7 @@ import {
   AuditTemplate,
   CompletedAudit,
   Foreman,
+  PILLARS_5S,
   ProductionLine,
 } from '../types';
 
@@ -15,19 +16,19 @@ function createDemoPhotoSvgDataUrl(
   code: string
 ): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
-    <rect width="640" height="400" fill="#0F172A"/>
-    <rect x="16" y="16" width="608" height="368" rx="12" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+    <rect width="640" height="400" fill="#09090B"/>
+    <rect x="16" y="16" width="608" height="368" rx="14" fill="#18181B" stroke="#3F3F46" stroke-width="2"/>
     <line x1="16" y1="300" x2="624" y2="300" stroke="#F59E0B" stroke-width="6" stroke-dasharray="18 12"/>
-    <rect x="44" y="44" width="170" height="34" rx="6" fill="${accentHex}"/>
-    <text x="58" y="66" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold">${code}</text>
+    <rect x="44" y="44" width="185" height="34" rx="8" fill="${accentHex}"/>
+    <text x="58" y="66" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold">${code}</text>
     <g transform="translate(260, 95)">
       <polygon points="60,10 115,105 5,105" fill="none" stroke="${accentHex}" stroke-width="7" stroke-linejoin="round"/>
       <line x1="60" y1="45" x2="60" y2="75" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
       <circle cx="60" cy="91" r="4.5" fill="#FFFFFF"/>
     </g>
-    <text x="320" y="242" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="bold">${title}</text>
-    <text x="320" y="272" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="15">${subtitle}</text>
-    <text x="44" y="346" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="13">DOKUMENTACJA FOTO KAIZEN.IO • HALA PRODUKCYJNA</text>
+    <text x="320" y="242" text-anchor="middle" fill="#FAFAFA" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="bold">${title}</text>
+    <text x="320" y="272" text-anchor="middle" fill="#A1A1AA" font-family="Segoe UI, Arial, sans-serif" font-size="15">${subtitle}</text>
+    <text x="44" y="346" fill="#71717A" font-family="Segoe UI, Arial, sans-serif" font-size="13">DOKUMENTACJA FOTO KAIZEN.IO • HALA PRODUKCYJNA</text>
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -80,8 +81,10 @@ export const DEMO_LINES: ProductionLine[] = [
   },
 ];
 
+// ============================================================================
+// SZABLON 1: AUDYT STANDARDU 5S (15 pytań)
+// ============================================================================
 export const DEMO_QUESTIONS_5S: AuditQuestion[] = [
-  // 1. Sortowanie
   {
     id: 'q-1',
     pillar: '1. Sortowanie (Seiri)',
@@ -100,8 +103,6 @@ export const DEMO_QUESTIONS_5S: AuditQuestion[] = [
     text: 'Czy strefa Czerwonej Kartki (Red Tag) jest prowadzona prawidłowo i nie zawiera przeterminowanych pozycji?',
     hint: 'Sprawdź daty wystawienia kartek oraz czy zbędne wyposażenie zostało wywiezione ze strefy roboczej.',
   },
-
-  // 2. Systematyka
   {
     id: 'q-4',
     pillar: '2. Systematyka (Seiton)',
@@ -120,8 +121,6 @@ export const DEMO_QUESTIONS_5S: AuditQuestion[] = [
     text: 'Czy pojemniki z komponentami posiadają czytelne etykiety z indeksem oraz poziomami MIN / MAX?',
     hint: 'Sprawdź regały przepływowe FIFO i czytelność oznaczeń kolorystycznych.',
   },
-
-  // 3. Sprzątanie
   {
     id: 'q-7',
     pillar: '3. Sprzątanie (Seiso)',
@@ -140,8 +139,6 @@ export const DEMO_QUESTIONS_5S: AuditQuestion[] = [
     text: 'Czy kącik czystości 5S jest kompletny, sprawny i odłożony na wyznaczone miejsce?',
     hint: 'Sprawdź obecność szczotki, szufelki, sorbentu oraz czytelny harmonogram czyszczenia autonomicznego.',
   },
-
-  // 4. Standaryzacja
   {
     id: 'q-10',
     pillar: '4. Standaryzacja (Seiketsu)',
@@ -160,8 +157,6 @@ export const DEMO_QUESTIONS_5S: AuditQuestion[] = [
     text: 'Czy tablica zarządzania wizualnego linii (SQDC / KPI / Plan działań 5S) jest uzupełniona na bieżącą zmianę?',
     hint: 'Sprawdź wpisy z ostatniej doby oraz status zamknięcia wcześniejszych działań korygujących.',
   },
-
-  // 5. Samodyscyplina
   {
     id: 'q-13',
     pillar: '5. Samodyscyplina (Shitsuke)',
@@ -182,12 +177,269 @@ export const DEMO_QUESTIONS_5S: AuditQuestion[] = [
   },
 ];
 
-export const DEMO_TEMPLATE_5S: AuditTemplate = {
-  id: 'tpl-5s-standard',
-  name: 'Audyt Standardu 5S + BHP Hali',
-  description: 'Kompleksowa lista kontrolna 15 punktów w 5 filarach 5S dla obszarów produkcyjnych i logistycznych.',
-  questions: DEMO_QUESTIONS_5S,
-};
+// ============================================================================
+// SZABLON 2: AUDYT BEZPIECZEŃSTWA BHP I PPOŻ (10 pytań)
+// ============================================================================
+export const CATEGORIES_BHP: string[] = [
+  '1. Środki Ochrony Indywidualnej (ŚOI)',
+  '2. Bezpieczeństwo Maszyn i LOTO',
+  '3. Drogi Ewakuacyjne i PPOŻ',
+  '4. Ergonomia i Substancje Chemiczne',
+];
+
+export const DEMO_QUESTIONS_BHP: AuditQuestion[] = [
+  {
+    id: 'bhp-1',
+    pillar: '1. Środki Ochrony Indywidualnej (ŚOI)',
+    text: 'Czy wszyscy operatorzy i goście w strefie produkcyjnej noszą wymagane okulary ochronne, obuwie S3 i kamizelki?',
+    hint: 'Sprawdź również pracowników tymczasowych, serwisantów oraz operatorów wózków widłowych.',
+  },
+  {
+    id: 'bhp-2',
+    pillar: '1. Środki Ochrony Indywidualnej (ŚOI)',
+    text: 'Czy w strefach przekroczenia hałasu (>85 dB) pracownicy stosują ochronniki słuchu, a piktogramy BHP są widoczne?',
+    hint: 'Zweryfikuj stan dozowników z zatyczkami przeciwhałasowymi przy wejściu na halę.',
+  },
+  {
+    id: 'bhp-3',
+    pillar: '2. Bezpieczeństwo Maszyn i LOTO',
+    text: 'Czy wszystkie osłony bezpieczeństwa, kurtyny świetlne i rygle drzwi serwisowych działają prawidłowo (brak mostkowania)?',
+    hint: 'Sprawdź czy żaden wyłącznik krańcowy nie został zablokowany opaską lub kluczem serwisowym.',
+  },
+  {
+    id: 'bhp-4',
+    pillar: '2. Bezpieczeństwo Maszyn i LOTO',
+    text: 'Czy przyciski zatrzymania awaryjnego (E-STOP) są nieuszkodzone, opisane i natychmiast dostępne z pozycji operatora?',
+    hint: 'Upewnij się, że wokół grzybków bezpieczeństwa nie ustawiono pojemników ani skrzynek.',
+  },
+  {
+    id: 'bhp-5',
+    pillar: '2. Bezpieczeństwo Maszyn i LOTO',
+    text: 'Czy podczas prac konserwacyjnych stosowane są kłódki i zawieszki systemu LOTO (Lockout / Tagout)?',
+    hint: 'Sprawdź stację LOTO oraz obecność imiennych przywieszek przy głównych rozłącznikach energii.',
+  },
+  {
+    id: 'bhp-6',
+    pillar: '3. Drogi Ewakuacyjne i PPOŻ',
+    text: 'Czy drogi i wyjścia ewakuacyjne posiadają pełną szerokość i nie są zastawione paletami ani wózkami?',
+    hint: 'Drzwi ewakuacyjne muszą otwierać się swobodnie na zewnątrz bez użycia klucza.',
+  },
+  {
+    id: 'bhp-7',
+    pillar: '3. Drogi Ewakuacyjne i PPOŻ',
+    text: 'Czy gaśnice, hydranty oraz apteczki pierwszej pomocy mają ważne przeglądy i wolną strefę dostępu min. 1 m?',
+    hint: 'Sprawdź datę ważności legalizacji na kontrolce gaśnicy oraz kompletność wyposażenia apteczki i płuczki do oczu.',
+  },
+  {
+    id: 'bhp-8',
+    pillar: '4. Ergonomia i Substancje Chemiczne',
+    text: 'Czy wszystkie pojemniki z chemią techniczną (oleje, zmywacze, chłodziwa) mają oryginalne etykiety CLP i wanny wychwytowe?',
+    hint: 'Niedopuszczalne jest przechowywanie chemikaliów w nieopisanych butelkach po napojach.',
+  },
+  {
+    id: 'bhp-9',
+    pillar: '4. Ergonomia i Substancje Chemiczne',
+    text: 'Czy Karty Charakterystyki (SDS) stosowanych substancji są aktualne i dostępne przy stanowisku?',
+    hint: 'Sprawdź segregator BHP lub kod QR z instrukcją postępowania na wypadek rozlania.',
+  },
+  {
+    id: 'bhp-10',
+    pillar: '4. Ergonomia i Substancje Chemiczne',
+    text: 'Czy stanowiska pracy spełniają zasady ergonomii (maty antyzmęczeniowe, oświetlenie, podnośniki dla detali >12 kg)?',
+    hint: 'Zapytaj operatora o uciążliwości związane z powtarzalnym dźwiganiem lub niewygodną pozycją ciała.',
+  },
+];
+
+// ============================================================================
+// SZABLON 3: AUDYT JAKOŚCI PROCESU LPA / ISO 9001 (10 pytań)
+// ============================================================================
+export const CATEGORIES_QUALITY: string[] = [
+  '1. Dokumentacja i Parametry Procesu',
+  '2. Pomiary i Zabezpieczenia Poka-Yoke',
+  '3. Identyfikowalność (Traceability)',
+  '4. Kontrola Wyrobu Niezgodnego (NOK)',
+];
+
+export const DEMO_QUESTIONS_QUALITY: AuditQuestion[] = [
+  {
+    id: 'lpa-1',
+    pillar: '1. Dokumentacja i Parametry Procesu',
+    text: 'Czy operator pracuje zgodnie z zatwierdzonym Planem Kontroli i Instrukcją Pracy dla aktualnie produkowanego wyrobu?',
+    hint: 'Porównaj numer referencyjny zlecenia produkcyjnego z numerem instrukcji otwartej na stanowisku.',
+  },
+  {
+    id: 'lpa-2',
+    pillar: '1. Dokumentacja i Parametry Procesu',
+    text: 'Czy nastawy maszyny (temperatura, ciśnienie, moment dokręcania, prędkość) mieszczą się w oknie tolerancji karty procesu?',
+    hint: 'Porównaj odczyt z ekranu HMI z zatwierdzoną kartą nastaw technologicznych.',
+  },
+  {
+    id: 'lpa-3',
+    pillar: '1. Dokumentacja i Parametry Procesu',
+    text: 'Czy zwolnienie pierwszej sztuki (First Piece Approval) na początku zmiany zostało udokumentowane i podpisane?',
+    hint: 'Sprawdź kartę pomiarową pierwszej sztuki lub rekord w systemie MES.',
+  },
+  {
+    id: 'lpa-4',
+    pillar: '2. Pomiary i Zabezpieczenia Poka-Yoke',
+    text: 'Czy wszystkie używane przyrządy pomiarowe (suwmiarki, mikrometry, klucze dynamometryczne, sprawdziany) mają ważną kalibrację?',
+    hint: 'Odczytaj datę następnego wzorcowania z naklejki metrologicznej na narzędziu.',
+  },
+  {
+    id: 'lpa-5',
+    pillar: '2. Pomiary i Zabezpieczenia Poka-Yoke',
+    text: 'Czy test systemów Poka-Yoke z użyciem wzorców błędów (Red Rabbit / Master Sample) został wykonany na starcie zmiany?',
+    hint: 'Sprawdź tablicę wzorców testowych oraz rejestr potwierdzeń zadziałania czujnika błędu.',
+  },
+  {
+    id: 'lpa-6',
+    pillar: '2. Pomiary i Zabezpieczenia Poka-Yoke',
+    text: 'Czy pomiary międzyoperacyjne SPC są wykonywane z wymaganą częstotliwością (np. co 1 godz. / co 50 szt.)?',
+    hint: 'Zweryfikuj godziny wpisów na karcie kontrolnej i brak luk w rejestracji.',
+  },
+  {
+    id: 'lpa-7',
+    pillar: '3. Identyfikowalność (Traceability)',
+    text: 'Czy każdy pojemnik z półproduktem i wyrobem gotowym posiada czytelną etykietę ze statusem jakości, partią i datą?',
+    hint: 'Na linii nie mogą znajdować się anonimowe kuwety bez identyfikacji numeru partii.',
+  },
+  {
+    id: 'lpa-8',
+    pillar: '3. Identyfikowalność (Traceability)',
+    text: 'Czy zachowana jest zasada FIFO (First-In, First-Out) podczas pobierania komponentów do montażu?',
+    hint: 'Porównaj daty dostawy na otwartych opakowaniach z zapasem na regale.',
+  },
+  {
+    id: 'lpa-9',
+    pillar: '4. Kontrola Wyrobu Niezgodnego (NOK)',
+    text: 'Czy zamykana skrzynia na braki (czerwony pojemnik NOK / Kwarantanna) zabezpiecza przed przypadkowym użyciem wadliwej części?',
+    hint: 'Sprawdź czy pojemnik NOK jest zamknięty lub odseparowany fizycznie od strumienia dobrych detali.',
+  },
+  {
+    id: 'lpa-10',
+    pillar: '4. Kontrola Wyrobu Niezgodnego (NOK)',
+    text: 'Czy operator zna aktualne Alerty Jakościowe (Quality Alerts / reklamacje klienta) wywieszone na stanowisku?',
+    hint: 'Poproś operatora o wskazanie ostatniego alertu jakościowego i wady, na którą zwraca szczególną uwagę.',
+  },
+];
+
+// ============================================================================
+// SZABLON 4: AUDYT UTRZYMANIA RUCHU TPM (10 pytań)
+// ============================================================================
+export const CATEGORIES_TPM: string[] = [
+  '1. Stan Techniczny i Szczelność',
+  '2. Smarowanie i Media Robocze',
+  '3. Osłony, Czujniki i Napędy',
+  '4. Konserwacja Autonomiczna Operatora',
+];
+
+export const DEMO_QUESTIONS_TPM: AuditQuestion[] = [
+  {
+    id: 'tpm-1',
+    pillar: '1. Stan Techniczny i Szczelność',
+    text: 'Czy maszyna pracuje bez nietypowych drgań, stuków, przegrzewania łożysk i zapachu spalenizny?',
+    hint: 'Posłuchaj pracy napędów głównych, przekładni oraz siłowników pneumatycznych podczas cyklu.',
+  },
+  {
+    id: 'tpm-2',
+    pillar: '1. Stan Techniczny i Szczelność',
+    text: 'Czy układy hydrauliczne, wodne i chłodzące są w 100% szczelne, a wokół maszyny nie występują wycieki?',
+    hint: 'Sprawdź złączki przewodów elastycznych, siłowniki oraz tacę ociekową pod agregatem.',
+  },
+  {
+    id: 'tpm-3',
+    pillar: '1. Stan Techniczny i Szczelność',
+    text: 'Czy brak jest słyszalnych nieszczelności sprężonego powietrza na wyspach zaworowych i stacji przygotowania FRL?',
+    hint: 'Syczące powietrze na szybkozłączkach oznacza straty ciśnienia i wysokie koszty energii.',
+  },
+  {
+    id: 'tpm-4',
+    pillar: '2. Smarowanie i Media Robocze',
+    text: 'Czy poziomy oleju, smaru i chłodziwa w wziernikach mieszczą się pomiędzy zaznaczonymi kreskami MIN i MAX?',
+    hint: 'Sprawdź czystość szybki wziernika oraz kolor oleju (brak emulsji lub zanieczyszczeń).',
+  },
+  {
+    id: 'tpm-5',
+    pillar: '2. Smarowanie i Media Robocze',
+    text: 'Czy ciśnienie na reduktorach i manometrach znajduje się w oznaczonym na zielono polu pracy roboczej?',
+    hint: 'Każdy manometr na maszynie powinien mieć wizualnie oznaczony zakres dopuszczalny.',
+  },
+  {
+    id: 'tpm-6',
+    pillar: '3. Osłony, Czujniki i Napędy',
+    text: 'Czy przewody elektryczne, łańcuchy kablowe i węże nie mają przetarć izolacji, a szafa sterownicza jest szczelnie zamknięta?',
+    hint: 'Otwarta szafa elektryczna powoduje zasysanie pyłu produkcyjnego na falowniki i sterowniki PLC.',
+  },
+  {
+    id: 'tpm-7',
+    pillar: '3. Osłony, Czujniki i Napędy',
+    text: 'Czy filtry wentylatorów szaf sterowniczych i chłodnic są drożne i niezapchane kurzem ani mgłą olejową?',
+    hint: 'Zatkane maty filtracyjne to główna przyczyna awarii elektroniki w sezonie letnim.',
+  },
+  {
+    id: 'tpm-8',
+    pillar: '3. Osłony, Czujniki i Napędy',
+    text: 'Czy fotokomórki, czujniki indukcyjne i prowadnice liniowe są stabilnie zamocowane (brak luźnych śrub, opasek „trytytek”)?',
+    hint: 'Zwróć uwagę na prowizoryczne naprawy taśmą klejącą lub drutem.',
+  },
+  {
+    id: 'tpm-9',
+    pillar: '4. Konserwacja Autonomiczna Operatora',
+    text: 'Czy Karta Konserwacji Autonomicznej TPM (CIL — Clean, Inspect, Lubricate) jest regularnie wypełniana na zmianie?',
+    hint: 'Sprawdź wpisy z bieżącego tygodnia oraz czytelność zdjęć punktów kontrolnych na karcie.',
+  },
+  {
+    id: 'tpm-10',
+    pillar: '4. Konserwacja Autonomiczna Operatora',
+    text: 'Czy wszystkie otwarte etykiety usterek TPM (niebieskie / czerwone kartki) są zarejestrowane w systemie UR z terminem usunięcia?',
+    hint: 'Sprawdź czy na maszynie nie wiszą przeterminowane kartki TPM sprzed wielu tygodni.',
+  },
+];
+
+export const DEMO_TEMPLATES: AuditTemplate[] = [
+  {
+    id: 'tpl-5s-standard',
+    name: 'Audyt Standardu 5S',
+    shortTag: '5S LEAN',
+    iconKey: '5s',
+    accentColor: 'emerald',
+    description: 'Organizacja stanowiska, tablice cieni, czystość maszyn, standardy wizualne SOP i samodyscyplina.',
+    categories: PILLARS_5S,
+    questions: DEMO_QUESTIONS_5S,
+  },
+  {
+    id: 'tpl-bhp-ppoz',
+    name: 'Audyt Bezpieczeństwa BHP i PPOŻ',
+    shortTag: 'BHP / PPOŻ',
+    iconKey: 'bhp',
+    accentColor: 'amber',
+    description: 'Środki ochrony indywidualnej, osłony maszyn i LOTO, drogi ewakuacyjne, gaśnice oraz chemia CLP.',
+    categories: CATEGORIES_BHP,
+    questions: DEMO_QUESTIONS_BHP,
+  },
+  {
+    id: 'tpl-quality-lpa',
+    name: 'Audyt Jakości Procesu (LPA / ISO)',
+    shortTag: 'JAKOŚĆ LPA',
+    iconKey: 'quality',
+    accentColor: 'sky',
+    description: 'Parametry procesu, kalibracja przyrządów, testy Poka-Yoke, identyfikowalność FIFO i izolacja braków.',
+    categories: CATEGORIES_QUALITY,
+    questions: DEMO_QUESTIONS_QUALITY,
+  },
+  {
+    id: 'tpl-tpm-ur',
+    name: 'Audyt Utrzymania Ruchu (TPM)',
+    shortTag: 'TPM / MASZYNY',
+    iconKey: 'tpm',
+    accentColor: 'violet',
+    description: 'Szczelność hydrauliki i pneumatyki, poziomy smarowania, stan szaf sterowniczych i konserwacja CIL.',
+    categories: CATEGORIES_TPM,
+    questions: DEMO_QUESTIONS_TPM,
+  },
+];
+
+export const DEMO_TEMPLATE_5S: AuditTemplate = DEMO_TEMPLATES[0];
 
 function formatOffsetDate(daysAgo: number, hourStr = '09:15'): { iso: string; short: string } {
   const d = new Date();
@@ -212,12 +464,10 @@ function formatFutureDate(daysAhead: number): string {
 }
 
 function buildDemoAnswers(
-  overrides: Record<
-    string,
-    Partial<AuditAnswer> & { status: AuditAnswer['status'] }
-  >
+  questions: AuditQuestion[],
+  overrides: Record<string, Partial<AuditAnswer> & { status: AuditAnswer['status'] }>
 ): AuditAnswer[] {
-  return DEMO_QUESTIONS_5S.map((q) => {
+  return questions.map((q) => {
     const ov = overrides[q.id];
     if (!ov) {
       return {
@@ -243,84 +493,55 @@ export function createInitialDemoState(): AppStateData {
   const d2 = formatOffsetDate(9, '14:40');
   const d3 = formatOffsetDate(2, '08:35');
 
-  // Audyt 1: Magazyn Komponentów (11 OK, 3 ERROR, 1 NA -> 79%)
-  const answers1 = buildDemoAnswers({
-    'q-5': {
+  // Audyt 1: Magazyn Komponentów (BHP i PPOŻ -> 8/10 = 80%)
+  const answers1 = buildDemoAnswers(DEMO_QUESTIONS_BHP, {
+    'bhp-6': {
       status: 'ERROR',
       priority: 'CRITICAL',
       kaizenNote:
-        'Paleta z detalami stalowymi zastawia dostęp do hydrantu wewnętrznego H-04. Natychmiast wyznaczyć odbojnik podłogowy i przesunąć strefę buforową o 1,2 m.',
+        'Paleta z detalami stalowymi zawęża drogę ewakuacyjną przy wyjściu E-04. Natychmiast zamontować odbojnik podłogowy i przesunąć strefę buforową o 1,2 m.',
       dueDate: formatFutureDate(1),
       photoDataUrl: createDemoPhotoSvgDataUrl(
-        'Zastawiony dostęp do hydrantu H-04',
+        'Zawężona droga ewakuacyjna E-04',
         'Magazyn Komponentów • Alejka B2',
         '#DC2626',
         'KRYTYCZNY BHP'
       ),
     },
-    'q-6': {
+    'bhp-8': {
       status: 'ERROR',
       priority: 'MEDIUM',
       kaizenNote:
-        'Brak oznaczeń stanów MIN/MAX na 4 gniazdach regału przepływowego ze śrubami M8. Wydrukować i nakleić laminowane etykiety Kanban.',
+        'Brak etykiety CLP na pojemniku ze środkiem odtłuszczającym przy strefie kompletacji. Nakleić zalaminowane oznaczenie zgodne z kartą SDS.',
       dueDate: formatFutureDate(4),
       photoDataUrl: createDemoPhotoSvgDataUrl(
-        'Brak etykiet Kanban MIN / MAX',
-        'Regał przepływowy FIFO • Sekcja C',
+        'Brak oznaczenia CLP na pojemniku',
+        'Strefa kompletacji • Sekcja C',
         '#D97706',
         'PRIORYTET ŚREDNI'
       ),
     },
-    'q-11': {
-      status: 'NA',
-    },
-    'q-14': {
-      status: 'ERROR',
-      priority: 'LOW',
-      kaizenNote:
-        'Brak podpisu z obchodu porannego na tablicy strefowej z dnia poprzedniego. Przypomnieć operatorom wózka na odprawie zmianowej.',
-      dueDate: formatFutureDate(5),
-      photoDataUrl: createDemoPhotoSvgDataUrl(
-        'Nieuzupełniona karta obchodu 5S',
-        'Tablica wizualna Magazynu Komponentów',
-        '#2563EB',
-        'PRIORYTET NISKI'
-      ),
-    },
   });
 
-  // Audyt 2: Linia Pakowania B (13 OK, 2 ERROR, 0 NA -> 87%)
-  const answers2 = buildDemoAnswers({
-    'q-4': {
+  // Audyt 2: Linia Pakowania B (Jakość LPA -> 9/10 = 90%)
+  const answers2 = buildDemoAnswers(DEMO_QUESTIONS_QUALITY, {
+    'lpa-4': {
       status: 'ERROR',
       priority: 'MEDIUM',
       kaizenNote:
-        'Brak noża bezpiecznego i klucza imbusowego 6 mm na tablicy cieni przy owijarce. Uzupełnić narzędzia i oznaczyć numerem gniazda.',
+        'Waga kontrolna WK-02 posiada nieczytelną naklejkę kalibracyjną. Przekazać do laboratorium metrologicznego celem weryfikacji i naklejenia nowej plomby.',
       dueDate: formatFutureDate(3),
       photoDataUrl: createDemoPhotoSvgDataUrl(
-        'Brak narzędzi na tablicy cieni',
-        'Linia Pakowania B • Stanowisko Owijarki',
+        'Nieczytelna plomba kalibracji wagi WK-02',
+        'Linia Pakowania B • Punkt Kontroli Końcowej',
         '#D97706',
         'PRIORYTET ŚREDNI'
       ),
     },
-    'q-9': {
-      status: 'ERROR',
-      priority: 'LOW',
-      kaizenNote:
-        'Zużyta szczotka przemysłowa w kąciku czystości 5S oraz brak zapasowych worków na folię stretch. Wymienić zestaw z magazynu BHP.',
-      dueDate: formatFutureDate(5),
-      photoDataUrl: createDemoPhotoSvgDataUrl(
-        'Niekompletny kącik czystości 5S',
-        'Linia Pakowania B • Filar F-12',
-        '#2563EB',
-        'PRIORYTET NISKI'
-      ),
-    },
   });
 
-  // Audyt 3: Linia Montażowa A (12 OK, 2 ERROR, 1 NA -> 86%)
-  const answers3 = buildDemoAnswers({
+  // Audyt 3: Linia Montażowa A (5S -> 12 OK, 2 ERROR, 1 NA -> 86%)
+  const answers3 = buildDemoAnswers(DEMO_QUESTIONS_5S, {
     'q-3': {
       status: 'NA',
     },
@@ -363,8 +584,8 @@ export function createInitialDemoState(): AppStateData {
       shift: 'Zmiana I',
       foremanId: 'foreman-1',
       foremanName: 'Marek Kowalski',
-      templateId: DEMO_TEMPLATE_5S.id,
-      templateName: DEMO_TEMPLATE_5S.name,
+      templateId: DEMO_TEMPLATES[0].id,
+      templateName: DEMO_TEMPLATES[0].name,
       auditorName: 'inż. Krzysztof Adamski',
       scorePercent: 86,
       okCount: 12,
@@ -382,12 +603,12 @@ export function createInitialDemoState(): AppStateData {
       shift: 'Zmiana II',
       foremanId: 'foreman-2',
       foremanName: 'Anna Nowak',
-      templateId: DEMO_TEMPLATE_5S.id,
-      templateName: DEMO_TEMPLATE_5S.name,
+      templateId: DEMO_TEMPLATES[2].id,
+      templateName: DEMO_TEMPLATES[2].name,
       auditorName: 'inż. Krzysztof Adamski',
-      scorePercent: 87,
-      okCount: 13,
-      errorCount: 2,
+      scorePercent: 90,
+      okCount: 9,
+      errorCount: 1,
       naCount: 0,
       answers: answers2,
     },
@@ -401,13 +622,13 @@ export function createInitialDemoState(): AppStateData {
       shift: 'Zmiana I',
       foremanId: 'foreman-3',
       foremanName: 'Piotr Wiśniewski',
-      templateId: DEMO_TEMPLATE_5S.id,
-      templateName: DEMO_TEMPLATE_5S.name,
+      templateId: DEMO_TEMPLATES[1].id,
+      templateName: DEMO_TEMPLATES[1].name,
       auditorName: 'mgr Karolina Mazur',
-      scorePercent: 79,
-      okCount: 11,
-      errorCount: 3,
-      naCount: 1,
+      scorePercent: 80,
+      okCount: 8,
+      errorCount: 2,
+      naCount: 0,
       answers: answers1,
     },
   ];
@@ -415,13 +636,13 @@ export function createInitialDemoState(): AppStateData {
   return {
     settings: {
       companyName,
-      companySubtitle: 'Zakład Produkcji Przemysłowej • System Jakości i Lean 5S',
+      companySubtitle: 'Zakład Produkcji Przemysłowej • System Audytów 5S, BHP, Jakości i TPM',
       defaultAuditorName: 'inż. Krzysztof Adamski',
       targetScorePercent: 85,
     },
     lines: DEMO_LINES,
     foremen: DEMO_FOREMEN,
-    templates: [DEMO_TEMPLATE_5S],
+    templates: DEMO_TEMPLATES,
     audits,
   };
 }

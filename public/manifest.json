@@ -1,13 +1,13 @@
 {
   "name": "Kaizen.io — Mobilne Audyty Produkcji i 5S",
   "short_name": "Kaizen.io",
-  "description": "Mobilne narzędzie PWA do audytów produkcji, jakości i 5S na halach produkcyjnych",
+  "description": "Mobilne narzędzie PWA do audytów 5S, BHP, Jakości LPA i TPM na halach produkcyjnych",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F8FAFC",
-  "theme_color": "#0F172A",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
   "lang": "pl-PL",
   "icons": [
     {

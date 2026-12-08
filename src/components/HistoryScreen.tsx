@@ -19,24 +19,24 @@ interface HistoryScreenProps {
 }
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudit }) => {
-  const { audits, lines, settings } = data;
+  const { audits, lines, templates, settings } = data;
   const [selectedLineFilter, setSelectedLineFilter] = useState<string>('ALL');
+  const [selectedTemplateFilter, setSelectedTemplateFilter] = useState<string>('ALL');
   const [busyPdfKey, setBusyPdfKey] = useState<string | null>(null);
 
   const filteredAudits = useMemo(() => {
-    const base =
-      selectedLineFilter === 'ALL'
-        ? audits
-        : audits.filter((a) => a.lineId === selectedLineFilter);
-    return [...base].sort((a, b) => b.date.localeCompare(a.date));
-  }, [audits, selectedLineFilter]);
+    return audits
+      .filter((a) => (selectedLineFilter === 'ALL' ? true : a.lineId === selectedLineFilter))
+      .filter((a) =>
+        selectedTemplateFilter === 'ALL' ? true : a.templateId === selectedTemplateFilter
+      )
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [audits, selectedLineFilter, selectedTemplateFilter]);
 
-  // Dane do wykresu trendu (chronologicznie od najstarszego do najnowszego, max 12 ostatnich)
   const chartAudits = useMemo(() => {
     return [...filteredAudits].reverse().slice(-12);
   }, [filteredAudits]);
 
-  // Ranking Linii Produkcyjnych sortowany od najwyższego średniego wyniku
   const lineRanking = useMemo(() => {
     const items = lines.map((line) => {
       const lineAudits = audits.filter((a) => a.lineId === line.id);
@@ -83,13 +83,12 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
     }
   };
 
-  // Wymiary wykresu SVG
   const svgW = 720;
   const svgH = 250;
   const padLeft = 46;
   const padRight = 28;
-  const padTop = 26;
-  const padBottom = 50;
+  const padTop = 28;
+  const padBottom = 52;
   const plotW = svgW - padLeft - padRight;
   const plotH = svgH - padTop - padBottom;
 
@@ -112,58 +111,74 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
 
   return (
     <div className="space-y-6">
-      {/* Nagłówek i filtr linii */}
-      <div className="bg-white rounded-2xl border-2 border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+      {/* Nagłówek i filtry */}
+      <div className="bg-zinc-900/95 rounded-3xl border border-zinc-800 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-            Kaizen<span className="text-amber-500 lowercase">.io</span> • Analityka Jakości i Archiwum 5S
+          <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
+            Kaizen<span className="text-amber-400 lowercase">.io</span> • Analityka i Archiwum
           </span>
-          <h1 className="text-2xl font-black text-[#0F172A] tracking-tight">
+          <h1 className="text-2xl font-black text-white tracking-tight mt-0.5">
             Historia i Trendy Audytów
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-500 shrink-0" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-amber-400 shrink-0" />
+            <select
+              value={selectedLineFilter}
+              onChange={(e) => setSelectedLineFilter(e.target.value)}
+              aria-label="Filtruj po linii produkcyjnej"
+              className="h-11 px-3.5 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-amber-400 focus:outline-none text-xs sm:text-sm font-extrabold text-white"
+            >
+              <option value="ALL">Wszystkie linie ({audits.length})</option>
+              {lines.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <select
-            value={selectedLineFilter}
-            onChange={(e) => setSelectedLineFilter(e.target.value)}
-            aria-label="Filtruj po linii produkcyjnej"
-            className="h-11 px-3.5 rounded-xl bg-[#F8FAFC] border-2 border-slate-300 focus:border-[#0F172A] focus:outline-none text-xs sm:text-sm font-extrabold text-[#0F172A]"
+            value={selectedTemplateFilter}
+            onChange={(e) => setSelectedTemplateFilter(e.target.value)}
+            aria-label="Filtruj po rodzaju audytu"
+            className="h-11 px-3.5 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-amber-400 focus:outline-none text-xs sm:text-sm font-extrabold text-white"
           >
-            <option value="ALL">Wszystkie linie ({audits.length})</option>
-            {lines.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
+            <option value="ALL">Wszystkie rodzaje audytów</option>
+            {templates.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.name}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      {/* Wykres Trendu Wyników Audytów (Czysty, responsywny SVG) */}
-      <section className="bg-white rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      {/* Wykres Trendu Wyników Audytów (Dark Mode SVG) */}
+      <section className="bg-zinc-900/95 rounded-3xl border border-zinc-800 p-5 sm:p-6 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-[#0F172A]" />
-            <h2 className="text-base sm:text-lg font-black text-[#0F172A] tracking-tight">
+            <TrendingUp className="w-5 h-5 text-amber-400" />
+            <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
               Trend Wyników Audytów z Ostatnich Tygodni
             </h2>
           </div>
-          <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
+          <div className="flex items-center gap-4 text-xs font-bold text-zinc-400">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-sm bg-[#0F172A] inline-block" />
+              <span className="w-3 h-3 rounded-sm bg-amber-400 inline-block" />
               Wynik audytu (%)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dashed border-emerald-600 inline-block" />
+              <span className="w-4 border-t-2 border-dashed border-emerald-400 inline-block" />
               Cel zakładu ({settings.targetScorePercent}%)
             </span>
           </div>
         </div>
 
         {chartAudits.length === 0 ? (
-          <div className="p-8 text-center text-sm font-bold text-slate-500 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="p-8 text-center text-sm font-bold text-zinc-400 bg-zinc-950 rounded-2xl border border-zinc-800">
             Brak audytów spełniających wybrane kryteria filtra.
           </div>
         ) : (
@@ -172,9 +187,8 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
               viewBox={`0 0 ${svgW} ${svgH}`}
               className="w-full min-w-[520px] h-auto select-none"
               role="img"
-              aria-label="Wykres trendu wyników audytów 5S"
+              aria-label="Wykres trendu wyników audytów"
             >
-              {/* Siatka pozioma */}
               {[0, 25, 50, 75, 100].map((val) => {
                 const y = yForScore(val);
                 return (
@@ -184,7 +198,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                       y1={y}
                       x2={svgW - padRight}
                       y2={y}
-                      stroke="#E2E8F0"
+                      stroke="#27272A"
                       strokeWidth="1"
                     />
                     <text
@@ -193,7 +207,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                       textAnchor="end"
                       fontSize="11"
                       fontWeight="700"
-                      fill="#64748B"
+                      fill="#A1A1AA"
                     >
                       {val}%
                     </text>
@@ -201,18 +215,18 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                 );
               })}
 
-              {/* Linia celu zakładu */}
+              {/* Linia celu */}
               <line
                 x1={padLeft}
                 y1={targetY}
                 x2={svgW - padRight}
                 y2={targetY}
-                stroke="#059669"
+                stroke="#34D399"
                 strokeWidth="2"
                 strokeDasharray="6 4"
               />
 
-              {/* Słupki tła dla czytelności */}
+              {/* Słupki */}
               {chartAudits.map((audit, idx) => {
                 const cx = xForIndex(idx, chartAudits.length);
                 const barW = Math.min(46, (plotW / chartAudits.length) * 0.55);
@@ -220,16 +234,16 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                 const barH = padTop + plotH - topY;
                 const fillHex =
                   audit.scorePercent >= 85
-                    ? '#D1FAE5'
+                    ? 'rgba(16, 185, 129, 0.22)'
                     : audit.scorePercent >= 70
-                    ? '#FEF3C7'
-                    : '#FEE2E2';
+                    ? 'rgba(245, 158, 11, 0.22)'
+                    : 'rgba(244, 63, 94, 0.22)';
                 const strokeHex =
                   audit.scorePercent >= 85
                     ? '#10B981'
                     : audit.scorePercent >= 70
                     ? '#F59E0B'
-                    : '#EF4444';
+                    : '#F43F5E';
 
                 return (
                   <g
@@ -242,7 +256,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                       y={topY}
                       width={barW}
                       height={barH}
-                      rx="6"
+                      rx="7"
                       fill={fillHex}
                       stroke={strokeHex}
                       strokeWidth="1.5"
@@ -251,11 +265,11 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                 );
               })}
 
-              {/* Linia trendu łącząca punkty */}
+              {/* Linia trendu */}
               {chartAudits.length > 1 && (
                 <polyline
                   fill="none"
-                  stroke="#0F172A"
+                  stroke="#FBBF24"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -263,7 +277,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                 />
               )}
 
-              {/* Węzły punktów i etykiety */}
+              {/* Węzły punktów */}
               {chartAudits.map((audit, idx) => {
                 const cx = xForIndex(idx, chartAudits.length);
                 const cy = yForScore(audit.scorePercent);
@@ -282,21 +296,23 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                       cx={cx}
                       cy={cy}
                       r="6"
-                      fill="#0F172A"
-                      stroke="#FFFFFF"
+                      fill="#FBBF24"
+                      stroke="#09090B"
                       strokeWidth="2.5"
                     />
                     <rect
-                      x={cx - 22}
-                      y={cy - 26}
-                      width="44"
-                      height="18"
-                      rx="5"
-                      fill="#0F172A"
+                      x={cx - 23}
+                      y={cy - 27}
+                      width="46"
+                      height="19"
+                      rx="6"
+                      fill="#18181B"
+                      stroke="#3F3F46"
+                      strokeWidth="1"
                     />
                     <text
                       x={cx}
-                      y={cy - 13}
+                      y={cy - 14}
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight="800"
@@ -305,24 +321,23 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                       {audit.scorePercent}%
                     </text>
 
-                    {/* Oś X: data i skrót linii */}
                     <text
                       x={cx}
                       y={padTop + plotH + 18}
                       textAnchor="middle"
                       fontSize="10.5"
                       fontWeight="800"
-                      fill="#0F172A"
+                      fill="#F4F4F5"
                     >
                       {audit.dateShort.slice(5)}
                     </text>
                     <text
                       x={cx}
-                      y={padTop + plotH + 33}
+                      y={padTop + plotH + 34}
                       textAnchor="middle"
                       fontSize="9.5"
                       fontWeight="600"
-                      fill="#64748B"
+                      fill="#A1A1AA"
                     >
                       {shortLine}
                     </text>
@@ -335,15 +350,15 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
       </section>
 
       {/* Ranking Linii Produkcyjnych */}
-      <section className="bg-white rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="bg-zinc-900/95 rounded-3xl border border-zinc-800 p-5 sm:p-6 shadow-xl space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Award className="w-5 h-5 text-[#0F172A]" />
-            <h2 className="text-base sm:text-lg font-black text-[#0F172A] tracking-tight">
+            <Award className="w-5 h-5 text-amber-400" />
+            <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
               Ranking Linii Produkcyjnych (wg średniego wyniku)
             </h2>
           </div>
-          <BarChart3 className="w-5 h-5 text-slate-400" />
+          <BarChart3 className="w-5 h-5 text-zinc-500" />
         </div>
 
         <div className="space-y-3">
@@ -351,47 +366,47 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
             const rankNum = idx + 1;
             const rankBadge =
               rankNum === 1
-                ? 'bg-amber-400 text-[#0F172A] border-amber-500'
+                ? 'bg-amber-400 text-zinc-950 border-amber-300'
                 : rankNum === 2
-                ? 'bg-slate-200 text-slate-800 border-slate-300'
+                ? 'bg-zinc-700 text-white border-zinc-600'
                 : rankNum === 3
-                ? 'bg-amber-100 text-amber-900 border-amber-300'
-                : 'bg-slate-100 text-slate-600 border-slate-200';
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                : 'bg-zinc-800 text-zinc-400 border-zinc-700';
 
             const barColor =
               item.avgScore >= 85
-                ? 'bg-emerald-500'
+                ? 'bg-gradient-to-r from-emerald-500 to-emerald-400'
                 : item.avgScore >= 70
-                ? 'bg-amber-500'
-                : 'bg-red-600';
+                ? 'bg-gradient-to-r from-amber-500 to-amber-400'
+                : 'bg-gradient-to-r from-rose-600 to-rose-400';
 
             return (
               <div
                 key={item.line.id}
-                className="p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-3"
+                className="p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-3"
               >
                 <div className="flex items-center gap-3 sm:w-64 shrink-0">
                   <span
-                    className={`w-8 h-8 rounded-lg border font-black text-sm flex items-center justify-center shrink-0 ${rankBadge}`}
+                    className={`w-8 h-8 rounded-xl border font-black text-sm flex items-center justify-center shrink-0 ${rankBadge}`}
                   >
                     #{rankNum}
                   </span>
                   <div>
-                    <p className="font-black text-sm text-[#0F172A]">{item.line.name}</p>
-                    <p className="text-[11px] font-semibold text-slate-500">
+                    <p className="font-black text-sm text-white">{item.line.name}</p>
+                    <p className="text-[11px] font-semibold text-zinc-400">
                       Audytów: {item.count} • Otwarte usterki: {item.openDefects}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex-1 flex items-center gap-3">
-                  <div className="flex-1 h-3 bg-slate-200 rounded-full overflow-hidden">
+                  <div className="flex-1 h-3 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
                     <div
-                      className={`h-full rounded-full ${item.count > 0 ? barColor : 'bg-slate-300'}`}
+                      className={`h-full rounded-full ${item.count > 0 ? barColor : 'bg-zinc-800'}`}
                       style={{ width: `${item.count > 0 ? item.avgScore : 0}%` }}
                     />
                   </div>
-                  <span className="w-14 text-right font-black text-base text-[#0F172A]">
+                  <span className="w-14 text-right font-black text-base text-white">
                     {item.count > 0 ? `${item.avgScore}%` : '—'}
                   </span>
                 </div>
@@ -401,51 +416,53 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
         </div>
       </section>
 
-      {/* Tabela archiwalnych audytów z pobieraniem obu raportów PDF */}
-      <section className="bg-white rounded-2xl border-2 border-slate-200 overflow-hidden shadow-sm">
-        <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+      {/* Tabela archiwalnych audytów */}
+      <section className="bg-zinc-900/95 rounded-3xl border border-zinc-800 overflow-hidden shadow-xl">
+        <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-[#0F172A]" />
-            <h2 className="text-base sm:text-lg font-black text-[#0F172A] tracking-tight">
+            <FileText className="w-5 h-5 text-amber-400" />
+            <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
               Archiwum Przeprowadzonych Audytów ({filteredAudits.length})
             </h2>
           </div>
         </div>
 
-        {/* Widok tabelaryczny Desktop */}
+        {/* Widok Desktop */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#0F172A] text-white text-xs uppercase tracking-wider">
+              <tr className="bg-zinc-950 text-zinc-400 text-xs uppercase tracking-wider border-b border-zinc-800">
                 <th className="py-3.5 px-4 font-extrabold">Data</th>
-                <th className="py-3.5 px-4 font-extrabold">Linia / Obszar</th>
+                <th className="py-3.5 px-4 font-extrabold">Linia i Rodzaj Audytu</th>
                 <th className="py-3.5 px-4 font-extrabold">Mistrz / Zmiana</th>
                 <th className="py-3.5 px-4 font-extrabold text-center">Wynik</th>
                 <th className="py-3.5 px-4 font-extrabold text-center">Usterki</th>
                 <th className="py-3.5 px-4 font-extrabold text-right">Raporty PDF i Podgląd</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-sm">
+            <tbody className="divide-y divide-zinc-800/80 text-sm">
               {filteredAudits.map((audit) => {
                 const scoreBadge =
                   audit.scorePercent >= 85
-                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
                     : audit.scorePercent >= 70
-                    ? 'bg-amber-100 text-amber-800 border-amber-300'
-                    : 'bg-red-100 text-red-800 border-red-300';
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
 
                 return (
-                  <tr key={audit.id} className="hover:bg-slate-50 transition">
-                    <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
+                  <tr key={audit.id} className="hover:bg-zinc-800/40 transition">
+                    <td className="py-3.5 px-4 font-bold text-zinc-300 whitespace-nowrap">
                       {audit.date}
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-black text-[#0F172A]">{audit.lineName}</div>
-                      <div className="text-xs text-slate-500">Audytor: {audit.auditorName}</div>
+                      <div className="font-black text-white">{audit.lineName}</div>
+                      <div className="text-xs text-amber-400 font-semibold">
+                        {audit.templateName} • <span className="text-zinc-400">{audit.auditorName}</span>
+                      </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-[#0F172A]">{audit.foremanName}</div>
-                      <div className="text-xs text-slate-500">{audit.shift}</div>
+                      <div className="font-bold text-zinc-100">{audit.foremanName}</div>
+                      <div className="text-xs text-zinc-400">{audit.shift}</div>
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <span
@@ -455,7 +472,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-center font-extrabold">
-                      <span className={audit.errorCount > 0 ? 'text-red-700' : 'text-emerald-700'}>
+                      <span className={audit.errorCount > 0 ? 'text-rose-400' : 'text-emerald-400'}>
                         {audit.errorCount}
                       </span>
                     </td>
@@ -465,13 +482,13 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                           type="button"
                           disabled={busyPdfKey === `exec-${audit.id}`}
                           onClick={() => handleExecPdf(audit)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white font-extrabold text-xs transition disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-black text-xs transition disabled:opacity-60"
                           title="Pobierz Raport Zarządczy PDF"
                         >
                           {busyPdfKey === `exec-${audit.id}` ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
-                            <Briefcase className="w-3.5 h-3.5 text-emerald-400" />
+                            <Briefcase className="w-3.5 h-3.5" />
                           )}
                           <span>Zarządczy PDF</span>
                         </button>
@@ -480,7 +497,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                           type="button"
                           disabled={busyPdfKey === `foreman-${audit.id}`}
                           onClick={() => handleForemanPdf(audit)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs transition disabled:opacity-60"
                           title="Pobierz Kartę dla Mistrza Linii PDF"
                         >
                           {busyPdfKey === `foreman-${audit.id}` ? (
@@ -494,7 +511,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                         <button
                           type="button"
                           onClick={() => onSelectAudit(audit)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0F172A] border border-slate-300 font-extrabold text-xs transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 font-extrabold text-xs transition"
                           title="Szczegóły audytu"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -509,16 +526,17 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
           </table>
         </div>
 
-        {/* Widok kart Mobile */}
-        <div className="md:hidden divide-y divide-slate-200">
+        {/* Widok Mobile */}
+        <div className="md:hidden divide-y divide-zinc-800">
           {filteredAudits.map((audit) => (
             <div key={audit.id} className="p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs font-bold text-slate-500">{audit.date}</p>
-                  <h3 className="text-base font-black text-[#0F172A]">{audit.lineName}</h3>
-                  <p className="text-xs font-semibold text-slate-600">
-                    Mistrz: <strong className="text-[#0F172A]">{audit.foremanName}</strong> •{' '}
+                  <p className="text-xs font-bold text-zinc-400">{audit.date}</p>
+                  <h3 className="text-base font-black text-white">{audit.lineName}</h3>
+                  <p className="text-xs font-bold text-amber-400">{audit.templateName}</p>
+                  <p className="text-xs font-semibold text-zinc-400 mt-0.5">
+                    Mistrz: <strong className="text-zinc-200">{audit.foremanName}</strong> •{' '}
                     {audit.shift}
                   </p>
                 </div>
@@ -526,16 +544,16 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                   <span
                     className={`inline-block px-3 py-1 rounded-xl border font-black text-base ${
                       audit.scorePercent >= 85
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
                         : audit.scorePercent >= 70
-                        ? 'bg-amber-50 text-amber-800 border-amber-300'
-                        : 'bg-red-50 text-red-800 border-red-300'
+                        ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                        : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                     }`}
                   >
                     {audit.scorePercent}%
                   </span>
-                  <p className="text-[11px] font-bold text-slate-500 mt-1">
-                    Usterki: <strong className="text-red-700">{audit.errorCount}</strong>
+                  <p className="text-[11px] font-bold text-zinc-400 mt-1">
+                    Usterki: <strong className="text-rose-400">{audit.errorCount}</strong>
                   </p>
                 </div>
               </div>
@@ -545,9 +563,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                   type="button"
                   disabled={busyPdfKey === `exec-${audit.id}`}
                   onClick={() => handleExecPdf(audit)}
-                  className="py-2.5 px-3 rounded-xl bg-[#0F172A] text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
+                  className="py-2.5 px-3 rounded-xl bg-amber-400 text-zinc-950 font-black text-xs flex items-center justify-center gap-1.5"
                 >
-                  <Briefcase className="w-3.5 h-3.5 text-emerald-400" />
+                  <Briefcase className="w-3.5 h-3.5" />
                   <span>Zarządczy PDF</span>
                 </button>
 
@@ -555,7 +573,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
                   type="button"
                   disabled={busyPdfKey === `foreman-${audit.id}`}
                   onClick={() => handleForemanPdf(audit)}
-                  className="py-2.5 px-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
+                  className="py-2.5 px-3 rounded-xl bg-emerald-500 text-zinc-950 font-black text-xs flex items-center justify-center gap-1.5"
                 >
                   <HardHat className="w-3.5 h-3.5" />
                   <span>Karta Mistrza PDF</span>
@@ -565,7 +583,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ data, onSelectAudi
               <button
                 type="button"
                 onClick={() => onSelectAudit(audit)}
-                className="w-full py-2 rounded-xl bg-slate-100 text-[#0F172A] border border-slate-300 font-extrabold text-xs flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 rounded-xl bg-zinc-800 text-zinc-100 border border-zinc-700 font-extrabold text-xs flex items-center justify-center gap-1.5"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Otwórz pełne podsumowanie audytu</span>

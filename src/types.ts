@@ -1,11 +1,6 @@
-export type Pillar5S =
-  | '1. Sortowanie (Seiri)'
-  | '2. Systematyka (Seiton)'
-  | '3. Sprzątanie (Seiso)'
-  | '4. Standaryzacja (Seiketsu)'
-  | '5. Samodyscyplina (Shitsuke)';
+export type AuditCategory = string;
 
-export const PILLARS_5S: Pillar5S[] = [
+export const PILLARS_5S: string[] = [
   '1. Sortowanie (Seiri)',
   '2. Systematyka (Seiton)',
   '3. Sprzątanie (Seiso)',
@@ -20,6 +15,8 @@ export type DefectPriority = 'LOW' | 'MEDIUM' | 'CRITICAL';
 export type ShiftType = 'Zmiana I' | 'Zmiana II' | 'Zmiana III';
 
 export const SHIFTS: ShiftType[] = ['Zmiana I', 'Zmiana II', 'Zmiana III'];
+
+export type AuditIconKey = '5s' | 'bhp' | 'quality' | 'tpm' | 'custom';
 
 export interface ProductionLine {
   id: string;
@@ -37,7 +34,7 @@ export interface Foreman {
 
 export interface AuditQuestion {
   id: string;
-  pillar: Pillar5S;
+  pillar: AuditCategory;
   text: string;
   hint: string;
 }
@@ -45,13 +42,17 @@ export interface AuditQuestion {
 export interface AuditTemplate {
   id: string;
   name: string;
+  shortTag: string;
+  iconKey: AuditIconKey;
+  accentColor: 'amber' | 'emerald' | 'sky' | 'violet' | 'rose';
   description: string;
+  categories: string[];
   questions: AuditQuestion[];
 }
 
 export interface AuditAnswer {
   questionId: string;
-  pillar: Pillar5S;
+  pillar: AuditCategory;
   questionText: string;
   status: AnswerStatus;
   photoDataUrl?: string;
@@ -62,7 +63,7 @@ export interface AuditAnswer {
 
 export interface CompletedAudit {
   id: string;
-  date: string; // ISO string or YYYY-MM-DD HH:mm
+  date: string; // YYYY-MM-DD HH:mm
   dateShort: string; // YYYY-MM-DD
   companyName: string;
   lineId: string;

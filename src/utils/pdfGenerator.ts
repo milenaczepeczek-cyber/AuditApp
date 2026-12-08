@@ -280,7 +280,7 @@ export async function generateExecutivePdf(
           </div>
 
           <div style="width:210px; background:${scoreColors.bg}; border:2px solid ${scoreColors.border}; border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:${scoreColors.text}; letter-spacing:0.8px;">WYNIK GŁÓWNY 5S</div>
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:${scoreColors.text}; letter-spacing:0.8px;">WYNIK GŁÓWNY AUDYTU</div>
             <div style="font-size:46px; font-weight:900; line-height:1.1; color:${scoreColors.text}; margin:6px 0;">${audit.scorePercent}%</div>
             <div style="font-size:11px; font-weight:700; color:#334155;">
               ${audit.scorePercent >= 85 ? 'STANDARD UTRZYMANY' : audit.scorePercent >= 70 ? 'WYMAGA POPRAWY' : 'STAN ALARMOWY'}
@@ -288,10 +288,10 @@ export async function generateExecutivePdf(
           </div>
         </div>
 
-        <!-- Rozbicie na 5 filarów 5S -->
+        <!-- Rozbicie na sekcje audytu -->
         <div style="margin-top:20px;">
           <div style="font-size:13px; font-weight:800; text-transform:uppercase; color:#0F172A; letter-spacing:0.6px; margin-bottom:10px; padding-bottom:4px; border-bottom:1px solid #CBD5E1;">
-            1. Rozbicie Punktacji na Filary 5S
+            1. Rozbicie Punktacji na Obszary Kontrolne (${escapeHtml(audit.templateName)})
           </div>
           ${pillarsHtml}
         </div>
@@ -339,7 +339,7 @@ export async function generateExecutivePdf(
     </div>
   `;
 
-  const filename = `Kaizen_io_Raport_Zarzadczy_5S_${sanitizeFilePart(audit.lineName)}_${audit.dateShort}.pdf`;
+  const filename = `Kaizen_io_Raport_Zarzadczy_${sanitizeFilePart(audit.lineName)}_${audit.dateShort}.pdf`;
   await renderPagesToPdf([pageHtml], filename);
 }
 
@@ -458,7 +458,7 @@ export async function generateForemanPdf(
           <div style="background:#0F172A; color:#FFFFFF; border-radius:10px; padding:16px 20px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:11px; font-weight:800; color:#34D399; letter-spacing:0.8px; text-transform:uppercase;">
-                <strong style="color:#FFFFFF; text-transform:none; font-size:12.5px; margin-right:6px;">Kaizen<span style="color:#FBBF24;">.io</span></strong> • PLAN DZIAŁAŃ KORYGUJĄCYCH (SHOPFLOOR 5S)
+                <strong style="color:#FFFFFF; text-transform:none; font-size:12.5px; margin-right:6px;">Kaizen<span style="color:#FBBF24;">.io</span></strong> • PLAN DZIAŁAŃ KORYGUJĄCYCH (${escapeHtml(audit.templateName.toUpperCase())})
               </span>
               <span style="font-size:11px; color:#CBD5E1;">${escapeHtml(company)}</span>
             </div>

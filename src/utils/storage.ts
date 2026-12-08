@@ -1,32 +1,77 @@
-import { AppStateData, AuditAnswer, CompletedAudit, PILLARS_5S, Pillar5S } from '../types';
-import { createInitialDemoState } from '../data/demoData';
+import {
+  AppStateData,
+  AuditAnswer,
+  AuditCategory,
+  AuditTemplate,
+  CompletedAudit,
+  PILLARS_5S,
+} from '../types';
+import { createInitialDemoState, DEMO_TEMPLATES } from '../data/demoData';
 
-const STORAGE_KEY = 'kaizen_io_pwa_state_v1';
-const LEGACY_STORAGE_KEY = 'linecheck_pwa_state_v1';
+const STORAGE_KEY = 'kaizen_io_pwa_state_v2';
+const PREV_STORAGE_KEYS = ['kaizen_io_pwa_state_v1', 'linecheck_pwa_state_v1'];
+
+function normalizeTemplates(existing: AuditTemplate[]): AuditTemplate[] {
+  const normalized = existing.map((tpl) => {
+    const matchingDemo = DEMO_TEMPLATES.find((d) => d.id === tpl.id);
+    const derivedCategories = Array.from(new Set(tpl.questions.map((q) => q.pillar)));
+    return {
+      ...tpl,
+      shortTag: tpl.shortTag || matchingDemo?.shortTag || 'AUDYT',
+      iconKey: tpl.iconKey || matchingDemo?.iconKey || 'custom',
+      accentColor: tpl.accentColor || matchingDemo?.accentColor || 'amber',
+      categories:
+        tpl.categories && tpl.categories.length > 0
+          ? tpl.categories
+          : matchingDemo?.categories ||
+            (derivedCategories.length > 0 ? derivedCategories : PILLARS_5S),
+    };
+  });
+
+  // Dołącz nowe predefiniowane szablony (BHP, Jakość LPA, TPM), jeśli użytkownik miał starszą wersję z 1 szablonem
+  DEMO_TEMPLATES.forEach((demoTpl) => {
+    if (!normalized.some((t) => t.id === demoTpl.id)) {
+      normalized.push(demoTpl);
+    }
+  });
+
+  return normalized;
+}
 
 export function loadAppState(): AppStateData {
   try {
     let raw = localStorage.getItem(STORAGE_KEY);
+
     if (!raw) {
-      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (legacy) {
-        raw = legacy.replace(/LINECHECK/g, 'KAIZEN.IO').replace(/LineCheck/g, 'Kaizen.io');
-        localStorage.setItem(STORAGE_KEY, raw);
-        localStorage.removeItem(LEGACY_STORAGE_KEY);
+      for (const oldKey of PREV_STORAGE_KEYS) {
+        const legacy = localStorage.getItem(oldKey);
+        if (legacy) {
+          raw = legacy.replace(/LINECHECK/g, 'KAIZEN.IO').replace(/LineCheck/g, 'Kaizen.io');
+          localStorage.removeItem(oldKey);
+          break;
+        }
       }
     }
+
     if (!raw) {
       const initial = createInitialDemoState();
       saveAppState(initial);
       return initial;
     }
+
     const parsed = JSON.parse(raw) as AppStateData;
     if (!parsed || !Array.isArray(parsed.lines) || !Array.isArray(parsed.templates)) {
       const initial = createInitialDemoState();
       saveAppState(initial);
       return initial;
     }
-    return parsed;
+
+    const upgraded: AppStateData = {
+      ...parsed,
+      templates: normalizeTemplates(parsed.templates),
+    };
+    saveAppState(upgraded);
+    return upgraded;
   } catch (err) {
     console.error('Błąd odczytu localStorage Kaizen.io:', err);
     return createInitialDemoState();
@@ -79,7 +124,7 @@ export function calculateLiveScore(answers: Record<string, AuditAnswer>): {
 }
 
 export interface PillarBreakdown {
-  pillar: Pillar5S;
+  pillar: AuditCategory;
   shortName: string;
   ok: number;
   error: number;
@@ -88,7 +133,16 @@ export interface PillarBreakdown {
 }
 
 export function calculatePillarBreakdown(answers: AuditAnswer[]): PillarBreakdown[] {
-  return PILLARS_5S.map((pillar) => {
+  const uniqueCategories: string[] = [];
+  answers.forEach((a) => {
+    if (a.pillar && !uniqueCategories.includes(a.pillar)) {
+      uniqueCategories.push(a.pillar);
+    }
+  });
+
+  const categories = uniqueCategories.length > 0 ? uniqueCategories : PILLARS_5S;
+
+  return categories.map((pillar) => {
     const items = answers.filter((a) => a.pillar === pillar);
     const ok = items.filter((a) => a.status === 'OK').length;
     const error = items.filter((a) => a.status === 'ERROR').length;

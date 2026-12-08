@@ -20,21 +20,20 @@ const jsContent = fs.readFileSync(path.join(assetsDir, jsFile), 'utf8');
 const iconSvg = fs.readFileSync(path.join(rootDir, 'public', 'icon.svg'), 'utf8');
 const iconDataUri = `data:image/svg+xml;utf8,${encodeURIComponent(iconSvg)}`;
 
-// Bezpieczne osadzenie kodu JS wewnątrz tagu <script> bez ryzyka przedwczesnego zamknięcia </script>
 const safeJs = jsContent.replace(/<\/script/gi, '<\\/script');
 
 const standaloneHtml = `<!doctype html>
-<html lang="pl">
+<html lang="pl" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0F172A" />
-    <meta name="description" content="Kaizen.io – Mobilne Audyty Produkcji i 5S na halach produkcyjnych" />
+    <meta name="theme-color" content="#09090B" />
+    <meta name="description" content="Kaizen.io – Mobilne Audyty Produkcji, Jakości, BHP i 5S na halach produkcyjnych" />
     <link rel="icon" type="image/svg+xml" href="${iconDataUri}" />
     <title>Kaizen.io — Mobilne Audyty Produkcji i 5S</title>
     <style>${cssContent}</style>
   </head>
-  <body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#0F172A] selection:text-white">
+  <body class="bg-[#09090B] text-zinc-100 antialiased selection:bg-amber-400 selection:text-zinc-950">
     <div id="root"></div>
     <script type="module">${safeJs}</script>
   </body>

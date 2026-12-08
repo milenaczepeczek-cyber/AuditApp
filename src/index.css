@@ -5,17 +5,42 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    color-scheme: dark;
     font-family: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
   }
 
   body {
-    background-color: #F8FAFC;
-    color: #0F172A;
+    background-color: #09090B;
+    color: #F4F4F5;
     margin: 0;
   }
 }
 
-/* Custom safe-area bottom padding for iOS/Android PWA */
+/* Safe-area bottom padding dla iOS/Android PWA */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Ciemny, dyskretny pasek przewijania */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #09090B;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272A;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3F3F46;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
